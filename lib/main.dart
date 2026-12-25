@@ -178,7 +178,7 @@ Future<void> _choose(City c)async{setState(()=>selected=c);final p=await SharedP
      items:cities.map((c)=>DropdownMenuItem(value:c,child:Text(c.name))).toList(),onChanged:(c){if(c!=null)_choose(c);}),
     if(message!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(message!,style:const TextStyle(color:gold))),
     const SizedBox(height:18),const Center(child:Text('المواقيت الحالية تقديرية وتحتاج اعتماد طريقة الحساب وضبطها قبل الاستخدام الرسمي.',style:TextStyle(color:Colors.white38,fontSize:11),textAlign:TextAlign.center))
-   ]):_tab==1?const QuranLibraryPage():_tab==2?const AzkarPage():_tab==3?QiblaPage(city:selected):AlertSettingsPage(tenMinuteAlert:tenMinuteAlert,prayerAlert:prayerAlert,onChanged:(a,b)async{tenMinuteAlert=a;prayerAlert=b;await _saveAlertSettings();}))),
+   ]):_tab==1?const QuranLibraryPage():_tab==2?const AzkarPage():_tab==3?QiblaPage(city:selected):AlertSettingsPage(tenMinuteAlert:tenMinuteAlert,prayerAlert:prayerAlert,onChanged:(a,b)async{tenMinuteAlert=a;prayerAlert=b;await _saveAlertSettings();})),
    bottomNavigationBar:NavigationBar(backgroundColor:panel,indicatorColor:gold.withOpacity(.18),selectedIndex:_tab,onDestinationSelected:(v)=>setState(()=>_tab=v),destinations:const [
     NavigationDestination(icon:Icon(Icons.access_time),selectedIcon:Icon(Icons.access_time_filled,color:gold),label:'الصلاة'),
     NavigationDestination(icon:Icon(Icons.menu_book_outlined),selectedIcon:Icon(Icons.menu_book,color:gold),label:'القرآن'),
