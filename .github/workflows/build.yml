@@ -29,8 +29,8 @@ jobs:
           marker='<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
           perms='    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n'
           if 'ACCESS_FINE_LOCATION' not in s: s=s.replace(marker,marker+'\n'+perms)
-          extra='    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\\n    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />\\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\\n'
-          if 'POST_NOTIFICATIONS' not in s: s=s.replace(marker,marker+'\\n'+extra)
+          extra='    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n'
+          if 'POST_NOTIFICATIONS' not in s: s=s.replace(marker,marker+'\n'+extra)
           p.write_text(s)
           PY
       - run: flutter pub get
