@@ -29,7 +29,7 @@ void main() async {
   await initPrayerNotifications();
   runApp(const MawaqitApp());
 }
-const gold = Color(0xFFD6B15E), bg = Color(0xFF090B0E), panel = Color(0xFF171A20);
+const gold = Color(0xFFD6B15E), bg = Color(0xFF090B0E), panel = Color(0xFF171A20);\nconst adhanVoices = ['محمد صديق المنشاوي','محمود خليل الحصري','نصر الدين طوبار','مشاري راشد العفاسي','ناصر','عبدالباسط عبدالصمد','سعد الغامدي'];
 
 class City {
   final String name; final double lat, lon;
