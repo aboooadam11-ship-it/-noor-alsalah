@@ -51,7 +51,7 @@ class _PrayerHomeState extends State<PrayerHome>{
  }
  void _calculate(){final d=DateTime.now(),lat=selected.lat,lon=selected.lon;setState(()=>times={
   'الفجر':solar(d,lat,lon,19.5,morning:true),'الشروق':solar(d,lat,lon,.833,morning:true),
-  'الظهر':solar(d,lat,lon,0).add(const Duration(minutes:2)),'العصر':solar(d,lat,lon,0,asr:true),
+  'الظهر':at(d,(12-lon/15-229.18*(.000075+.001868*math.cos(2*math.pi/365*(d.difference(DateTime(d.year,1,1)).inDays))- .032077*math.sin(2*math.pi/365*(d.difference(DateTime(d.year,1,1)).inDays))- .014615*math.cos(4*math.pi/365*(d.difference(DateTime(d.year,1,1)).inDays))- .040849*math.sin(4*math.pi/365*(d.difference(DateTime(d.year,1,1)).inDays)))/60)*60+2),'العصر':solar(d,lat,lon,0,asr:true),
   'المغرب':solar(d,lat,lon,.833),'العشاء':solar(d,lat,lon,17.5)});}
  Future<void> _locate()async{setState(()=>locating=true);try{
   if(!await Geolocator.isLocationServiceEnabled())throw Exception('فعّل خدمة الموقع.');
@@ -70,7 +70,7 @@ class _PrayerHomeState extends State<PrayerHome>{
   return Directionality(textDirection:TextDirection.rtl,child:Scaffold(appBar:AppBar(backgroundColor:bg,centerTitle:true,title:const Text('مواقيت الصلاة',style:TextStyle(color:gold,fontWeight:FontWeight.bold))),
    body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
     Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF282316),panel]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold.withOpacity(.35))),
-     child:Column(children:[Text(DateFormat('EEEE، d MMMM yyyy','ar').format(now),style:const TextStyle(color:Colors.white70)),const SizedBox(height:8),
+     child:Column(children:[Text(DateFormat('d/M/yyyy').format(now),style:const TextStyle(color:Colors.white70)),const SizedBox(height:8),
       Text(selected.name,style:const TextStyle(color:gold,fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:18),
       const Text('الصلاة القادمة',style:TextStyle(color:Colors.white70)),Text(nextName,style:const TextStyle(color:gold,fontSize:30,fontWeight:FontWeight.bold)),
       Text(counter,style:const TextStyle(fontSize:32,fontWeight:FontWeight.w600,letterSpacing:2)),const Text('الوقت المتبقي',style:TextStyle(color:Colors.white54,fontSize:12))])),
