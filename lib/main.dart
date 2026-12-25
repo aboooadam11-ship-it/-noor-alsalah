@@ -67,7 +67,7 @@ class _PrayerHomeState extends State<PrayerHome>{
  @override Widget build(BuildContext context){
   final t=next,remain=t==null?Duration.zero:t.difference(now);
   final counter='${remain.inHours.toString().padLeft(2,'0')}:${(remain.inMinutes%60).toString().padLeft(2,'0')}:${(remain.inSeconds%60).toString().padLeft(2,'0')}';
-  return Directionality(textDirection:TextDirection.rtl,child:Scaffold(appBar:AppBar(backgroundColor:bg,centerTitle:true,title:const Text('مواقيت الصلاة',style:TextStyle(color:gold,fontWeight:FontWeight.bold))),
+  return Directionality(textDirection:TextDirection.values.last,child:Scaffold(appBar:AppBar(backgroundColor:bg,centerTitle:true,title:const Text('مواقيت الصلاة',style:TextStyle(color:gold,fontWeight:FontWeight.bold))),
    body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
     Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF282316),panel]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold.withOpacity(.35))),
      child:Column(children:[Text(DateFormat('d/M/yyyy').format(now),style:const TextStyle(color:Colors.white70)),const SizedBox(height:8),
