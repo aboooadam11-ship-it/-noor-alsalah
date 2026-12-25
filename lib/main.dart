@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:adhan_dart/adhan_dart.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,10 +51,26 @@ class _PrayerHomeState extends State<PrayerHome>{
   else{final c=(math.sin(rad(angle))-math.sin(rad(lat))*math.sin(dec))/(math.cos(rad(lat))*math.cos(dec));h=deg(math.acos(c.clamp(-1.0,1.0)));}
   return at(d,(noon+(morning?-h/15:h/15))*60);
  }
- void _calculate(){final d=DateTime.now(),lat=selected.lat,lon=selected.lon;setState(()=>times={
-  'الفجر':solar(d,lat,lon,19.5,morning:true),'الشروق':solar(d,lat,lon,.833,morning:true),
-  'الظهر':at(d,(12-lon/15-229.18*(.000075+.001868*math.cos(2*math.pi/365*(d.difference(DateTime(d.year,1,1)).inDays))- .032077*math.sin(2*math.pi/365*(d.difference(DateTime(d.year,1,1)).inDays))- .014615*math.cos(4*math.pi/365*(d.difference(DateTime(d.year,1,1)).inDays))- .040849*math.sin(4*math.pi/365*(d.difference(DateTime(d.year,1,1)).inDays)))/60)*60+2),'العصر':solar(d,lat,lon,0,asr:true),
-  'المغرب':solar(d,lat,lon,.833),'العشاء':solar(d,lat,lon,17.5)});}
+ void _calculate(){
+  final d=DateTime.now();
+  final coordinates=Coordinates(selected.lat,selected.lon);
+  final parameters=CalculationMethodParameters.egyptian()..madhab=Madhab.shafi;
+  final calculated=PrayerTimes(
+   coordinates:coordinates,
+   date:d,
+   calculationParameters:parameters,
+  );
+  final updated=<String,DateTime>{
+   'الفجر':calculated.fajr.toLocal(),
+   'الشروق':calculated.sunrise.toLocal(),
+   'الظهر':calculated.dhuhr.toLocal(),
+   'العصر':calculated.asr.toLocal(),
+   'المغرب':calculated.maghrib.toLocal(),
+   'العشاء':calculated.isha.toLocal(),
+  };
+  if(mounted){setState(()=>times=updated);}else{times=updated;}
+ }
+
  Future<void> _locate()async{setState(()=>locating=true);try{
   if(!await Geolocator.isLocationServiceEnabled())throw Exception('فعّل خدمة الموقع.');
   var p=await Geolocator.checkPermission();if(p==LocationPermission.denied)p=await Geolocator.requestPermission();
