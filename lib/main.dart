@@ -162,7 +162,38 @@ Future<void> _choose(City c)async{setState(()=>selected=c);final p=await SharedP
  @override Widget build(BuildContext context){
   final t=next,remain=t==null?Duration.zero:t.difference(now);
   final counter='${remain.inHours.toString().padLeft(2,'0')}:${(remain.inMinutes%60).toString().padLeft(2,'0')}:${(remain.inSeconds%60).toString().padLeft(2,'0')}';
-  return Directionality(textDirection:ui.TextDirection.rtl,child:Scaffold(appBar:AppBar(backgroundColor:bg,centerTitle:true,title:const Text('مواقيت الصلاة',style:TextStyle(color:gold,fontWeight:FontWeight.bold)),actions:[IconButton(tooltip:'إعدادات التنبيهات',icon:const Icon(Icons.notifications_active,color:gold),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AlertSettingsPage(tenMinuteAlert:tenMinuteAlert,prayerAlert:prayerAlert,onChanged:(a,b)async{tenMinuteAlert=a;prayerAlert=b;await _saveAlertSettings();})))),IconButton(tooltip:'اتجاه القبلة',icon:const Icon(Icons.explore,color:gold),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>QiblaPage(city:selected))))]),
+   return Directionality(
+    textDirection: ui.TextDirection.rtl,
+    child: Scaffold(
+     appBar: AppBar(
+      backgroundColor: bg,
+      centerTitle: true,
+      title: const Text('مواقيت الصلاة', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      actions: [
+       IconButton(
+        tooltip: 'إعدادات التنبيهات',
+        icon: const Icon(Icons.notifications_active, color: gold),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(
+         builder: (_) => AlertSettingsPage(
+          tenMinuteAlert: tenMinuteAlert,
+          prayerAlert: prayerAlert,
+          onChanged: (a, b) async {
+           tenMinuteAlert = a;
+           prayerAlert = b;
+           await _saveAlertSettings();
+          },
+         ),
+        )),
+       ),
+       IconButton(
+        tooltip: 'اتجاه القبلة',
+        icon: const Icon(Icons.explore, color: gold),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(
+         builder: (_) => QiblaPage(city: selected),
+        )),
+       ),
+      ],
+     ),
    body:SafeArea(child:_tab==0?ListView(padding:const EdgeInsets.all(18),children:[
     Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF282316),panel]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold.withOpacity(.35))),
      child:Column(children:[Text(DateFormat('d/M/yyyy').format(now),style:const TextStyle(color:Colors.white70)),const SizedBox(height:8),
