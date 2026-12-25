@@ -103,12 +103,14 @@ Future<void> _schedulePrayerAlerts() async {
       if(tenMinuteAlert&&before.isAfter(now)){
         await prayerNotifications.zonedSchedule(id,'اقترب موعد صلاة ${entry.key}',
           'متبقي 10 دقائق على الأذان',tz.TZDateTime.from(before,tz.local),details,
-          androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle);
+          androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime);
       }
       if(prayerAlert&&entry.value.isAfter(now)){
         await prayerNotifications.zonedSchedule(id+1,'حان الآن وقت صلاة ${entry.key}',
           'حان وقت الصلاة',tz.TZDateTime.from(entry.value,tz.local),details,
-          androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle);
+          androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime);
       }
       index++;
     }
