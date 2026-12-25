@@ -56,7 +56,7 @@ class MawaqitApp extends StatelessWidget {
 }
 class PrayerHome extends StatefulWidget { const PrayerHome({super.key}); @override State<PrayerHome> createState()=>_PrayerHomeState(); }
 class _PrayerHomeState extends State<PrayerHome>{
- City selected=cities[0]; Map<String,DateTime> times={}; Timer? ticker; DateTime now=DateTime.now(); bool locating=false; String? message; bool tenMinuteAlert=true; bool prayerAlert=true;
+ City selected=cities[0]; Map<String,DateTime> times={}; Timer? ticker; DateTime now=DateTime.now(); bool locating=false; String? message; bool tenMinuteAlert=true; bool prayerAlert=true; int _tab=0;
  final names=const ['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'];
  @override void initState(){super.initState();_load();_loadAlertSettings();_calculate();ticker=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState(()=>now=DateTime.now());});}
  @override void dispose(){ticker?.cancel();super.dispose();}
@@ -163,7 +163,7 @@ Future<void> _choose(City c)async{setState(()=>selected=c);final p=await SharedP
   final t=next,remain=t==null?Duration.zero:t.difference(now);
   final counter='${remain.inHours.toString().padLeft(2,'0')}:${(remain.inMinutes%60).toString().padLeft(2,'0')}:${(remain.inSeconds%60).toString().padLeft(2,'0')}';
   return Directionality(textDirection:ui.TextDirection.rtl,child:Scaffold(appBar:AppBar(backgroundColor:bg,centerTitle:true,title:const Text('مواقيت الصلاة',style:TextStyle(color:gold,fontWeight:FontWeight.bold)),actions:[IconButton(tooltip:'إعدادات التنبيهات',icon:const Icon(Icons.notifications_active,color:gold),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AlertSettingsPage(tenMinuteAlert:tenMinuteAlert,prayerAlert:prayerAlert,onChanged:(a,b)async{tenMinuteAlert=a;prayerAlert=b;await _saveAlertSettings();})))),IconButton(tooltip:'اتجاه القبلة',icon:const Icon(Icons.explore,color:gold),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>QiblaPage(city:selected))))]),
-   body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
+   body:SafeArea(child:_tab==0?ListView(padding:const EdgeInsets.all(18),children:[
     Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF282316),panel]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold.withOpacity(.35))),
      child:Column(children:[Text(DateFormat('d/M/yyyy').format(now),style:const TextStyle(color:Colors.white70)),const SizedBox(height:8),
       Text(selected.name,style:const TextStyle(color:gold,fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:18),
@@ -178,10 +178,33 @@ Future<void> _choose(City c)async{setState(()=>selected=c);final p=await SharedP
      items:cities.map((c)=>DropdownMenuItem(value:c,child:Text(c.name))).toList(),onChanged:(c){if(c!=null)_choose(c);}),
     if(message!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(message!,style:const TextStyle(color:gold))),
     const SizedBox(height:18),const Center(child:Text('المواقيت الحالية تقديرية وتحتاج اعتماد طريقة الحساب وضبطها قبل الاستخدام الرسمي.',style:TextStyle(color:Colors.white38,fontSize:11),textAlign:TextAlign.center))
-   ]))));
+   ]):_tab==1?const QuranLibraryPage():_tab==2?const AzkarPage():_tab==3?QiblaPage(city:selected):AlertSettingsPage(tenMinuteAlert:tenMinuteAlert,prayerAlert:prayerAlert,onChanged:(a,b)async{tenMinuteAlert=a;prayerAlert=b;await _saveAlertSettings();}))),
+   bottomNavigationBar:NavigationBar(backgroundColor:panel,indicatorColor:gold.withOpacity(.18),selectedIndex:_tab,onDestinationSelected:(v)=>setState(()=>_tab=v),destinations:const [
+    NavigationDestination(icon:Icon(Icons.access_time),selectedIcon:Icon(Icons.access_time_filled,color:gold),label:'الصلاة'),
+    NavigationDestination(icon:Icon(Icons.menu_book_outlined),selectedIcon:Icon(Icons.menu_book,color:gold),label:'القرآن'),
+    NavigationDestination(icon:Icon(Icons.favorite_border),selectedIcon:Icon(Icons.favorite,color:gold),label:'الأذكار'),
+    NavigationDestination(icon:Icon(Icons.explore_outlined),selectedIcon:Icon(Icons.explore,color:gold),label:'القبلة'),
+    NavigationDestination(icon:Icon(Icons.settings_outlined),selectedIcon:Icon(Icons.settings,color:gold),label:'الإعدادات'),
+   ]));
  }
 }
 
+class QuranLibraryPage extends StatelessWidget {
+ const QuranLibraryPage({super.key});
+ @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(18),children:[
+  Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF302817),panel]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold)),child:const Column(children:[Icon(Icons.menu_book,color:gold,size:44),SizedBox(height:10),Text('القرآن الكريم',style:TextStyle(color:gold,fontSize:24,fontWeight:FontWeight.bold)),Text('مكتبة السور والتلاوات',style:TextStyle(color:Colors.white70))])),
+  const SizedBox(height:16),const Card(color:panel,child:Padding(padding:EdgeInsets.all(16),child:Text('سيتم ربط التلاوات الصوتية والتنزيل للاستماع دون إنترنت في تحديث مستقل. هذه الشاشة حاليًا واجهة تعريفية وليست مشغلًا صوتيًا.',style:TextStyle(height:1.8,color:Colors.white70),textAlign:TextAlign.center))),
+ ]);
+}
+
+class AzkarPage extends StatelessWidget {
+ const AzkarPage({super.key});
+ static const items=[('أذكار الصباح','أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.'),('أذكار المساء','أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.'),('بعد الصلاة','أستغفر الله، أستغفر الله، أستغفر الله.'),('أذكار النوم','باسمك اللهم أموت وأحيا.')];
+ @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(18),children:[
+  Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF302817),panel]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold)),child:const Column(children:[Icon(Icons.favorite,color:gold,size:44),SizedBox(height:10),Text('الأذكار',style:TextStyle(color:gold,fontSize:24,fontWeight:FontWeight.bold)),Text('طمأنينة وذكر لله',style:TextStyle(color:Colors.white70))])),
+  const SizedBox(height:14),...items.map((e)=>Card(color:panel,child:ListTile(leading:const Icon(Icons.auto_awesome,color:gold),title:Text(e.$1,style:const TextStyle(color:gold,fontWeight:FontWeight.bold)),subtitle:Padding(padding:const EdgeInsets.only(top:8),child:Text(e.$2,style:const TextStyle(height:1.8))),isThreeLine:true))),
+ ]);
+}
 
 class QiblaPage extends StatelessWidget {
   final City city;
