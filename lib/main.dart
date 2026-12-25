@@ -216,7 +216,7 @@ Future<void> _choose(City c)async{setState(()=>selected=c);final p=await SharedP
     NavigationDestination(icon:Icon(Icons.favorite_border),selectedIcon:Icon(Icons.favorite,color:gold),label:'الأذكار'),
     NavigationDestination(icon:Icon(Icons.explore_outlined),selectedIcon:Icon(Icons.explore,color:gold),label:'القبلة'),
     NavigationDestination(icon:Icon(Icons.settings_outlined),selectedIcon:Icon(Icons.settings,color:gold),label:'الإعدادات'),
-   ]));
+   ])));
  }
 }
 
