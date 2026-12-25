@@ -20,39 +20,59 @@ jobs:
           cache: true
       - name: Generate Android project
         run: flutter create . --platforms=android --org com.nooralsalah --project-name mawaqit_alsalah
-      - name: Enable Android core library desugaring
+      - name: Configure Android desugaring
         run: |
           python3 - <<'PY'
           from pathlib import Path
+
           p = Path("android/app/build.gradle.kts")
           if p.exists():
               s = p.read_text()
               if "isCoreLibraryDesugaringEnabled = true" not in s:
                   s = s.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
-              if 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")' not in s:
-                  s = s.replace("dependencies {", 'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")', 1)
+              dep = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+              if dep not in s:
+                  block = "dependencies {"
+                  if block in s:
+                      s = s.replace(block, block + "\n    " + dep, 1)
+                  else:
+                      s += "\n\ndependencies {\n    " + dep + "\n}\n"
               p.write_text(s)
           else:
               p = Path("android/app/build.gradle")
               s = p.read_text()
               if "coreLibraryDesugaringEnabled true" not in s:
                   s = s.replace("compileOptions {", "compileOptions {\n        coreLibraryDesugaringEnabled true", 1)
-              if "desugar_jdk_libs:2.1.4" not in s:
-                  s = s.replace("dependencies {", "dependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'", 1)
+              dep = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
+              if dep not in s:
+                  block = "dependencies {"
+                  if block in s:
+                      s = s.replace(block, block + "\n    " + dep, 1)
+                  else:
+                      s += "\n\ndependencies {\n    " + dep + "\n}\n"
               p.write_text(s)
           PY
-      - name: Add location permissions
+      - name: Add location and notification permissions
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p=Path("android/app/src/main/AndroidManifest.xml")
-          s=p.read_text()
-          marker='<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
-          perms='    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n'
-          if 'ACCESS_FINE_LOCATION' not in s: s=s.replace(marker,marker+'\n'+perms)
-          extra='    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n'
-          if 'POST_NOTIFICATIONS' not in s: s=s.replace(marker,marker+'\n'+extra)
-          p.write_text(s)
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          marker = '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
+          permissions = [
+              "ACCESS_FINE_LOCATION",
+              "ACCESS_COARSE_LOCATION",
+              "POST_NOTIFICATIONS",
+              "SCHEDULE_EXACT_ALARM",
+              "USE_FULL_SCREEN_INTENT",
+              "RECEIVE_BOOT_COMPLETED",
+              "WAKE_LOCK",
+          ]
+          missing = [name for name in permissions if f'android.permission.{name}' not in s]
+          if missing:
+              lines = "".join(f'    <uses-permission android:name="android.permission.{name}" />\\n' for name in missing)
+              s = s.replace(marker, marker + "\\n" + lines, 1)
+              p.write_text(s)
           PY
       - run: flutter pub get
       - run: flutter build apk --release
