@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter_compass/flutter_compass.dart';
 import 'package:adhan_dart/adhan_dart.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
@@ -85,7 +86,7 @@ class _PrayerHomeState extends State<PrayerHome>{
  @override Widget build(BuildContext context){
   final t=next,remain=t==null?Duration.zero:t.difference(now);
   final counter='${remain.inHours.toString().padLeft(2,'0')}:${(remain.inMinutes%60).toString().padLeft(2,'0')}:${(remain.inSeconds%60).toString().padLeft(2,'0')}';
-  return Directionality(textDirection:ui.TextDirection.rtl,child:Scaffold(appBar:AppBar(backgroundColor:bg,centerTitle:true,title:const Text('مواقيت الصلاة',style:TextStyle(color:gold,fontWeight:FontWeight.bold))),
+  return Directionality(textDirection:ui.TextDirection.rtl,child:Scaffold(appBar:AppBar(backgroundColor:bg,centerTitle:true,title:const Text('مواقيت الصلاة',style:TextStyle(color:gold,fontWeight:FontWeight.bold)),actions:[IconButton(tooltip:'اتجاه القبلة',icon:const Icon(Icons.explore,color:gold),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>QiblaPage(city:selected))))]),
    body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
     Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF282316),panel]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold.withOpacity(.35))),
      child:Column(children:[Text(DateFormat('d/M/yyyy').format(now),style:const TextStyle(color:Colors.white70)),const SizedBox(height:8),
@@ -103,4 +104,75 @@ class _PrayerHomeState extends State<PrayerHome>{
     const SizedBox(height:18),const Center(child:Text('المواقيت الحالية تقديرية وتحتاج اعتماد طريقة الحساب وضبطها قبل الاستخدام الرسمي.',style:TextStyle(color:Colors.white38,fontSize:11),textAlign:TextAlign.center))
    ]))));
  }
+}
+
+
+class QiblaPage extends StatelessWidget {
+  final City city;
+  const QiblaPage({super.key, required this.city});
+
+  double get qiblaBearing {
+    const kaabaLat = 21.4225;
+    const kaabaLon = 39.8262;
+    final lat1 = city.lat * math.pi / 180;
+    final lat2 = kaabaLat * math.pi / 180;
+    final dLon = (kaabaLon - city.lon) * math.pi / 180;
+    final y = math.sin(dLon);
+    final x = math.cos(lat1) * math.tan(lat2) - math.sin(lat1) * math.cos(dLon);
+    final angle = math.atan2(y, x) * 180 / math.pi;
+    return (angle + 360) % 360;
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: ui.TextDirection.rtl,
+    child: Scaffold(
+      appBar: AppBar(title: const Text('اتجاه القبلة', style: TextStyle(color: gold))),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Icon(Icons.mosque, color: gold, size: 54),
+            const SizedBox(height: 12),
+            Text(city.name, style: const TextStyle(color: Colors.white70, fontSize: 18)),
+            const SizedBox(height: 8),
+            Text('اتجاه القبلة: ${qiblaBearing.toStringAsFixed(1)}° من الشمال',
+              style: const TextStyle(color: gold, fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 30),
+            StreamBuilder<CompassEvent?>(
+              stream: FlutterCompass.events,
+              builder: (context, snapshot) {
+                final heading = snapshot.data?.heading;
+                if (heading == null) {
+                  return const Column(children: [
+                    Icon(Icons.compass_calibration, color: gold, size: 92),
+                    SizedBox(height: 16),
+                    Text('البوصلة غير متاحة على هذا الهاتف أو تحتاج إلى معايرة.',
+                      textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 16)),
+                    SizedBox(height: 8),
+                    Text('يمكنك استخدام زاوية القبلة المعروضة بالأعلى.',
+                      textAlign: TextAlign.center, style: TextStyle(color: Colors.white54)),
+                  ]);
+                }
+                final rotation = (qiblaBearing - heading) * math.pi / 180;
+                return Column(children: [
+                  Container(width: 230, height: 230,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: gold, width: 2), color: panel),
+                    child: Stack(alignment: Alignment.center, children: [
+                      const Positioned(top: 12, child: Text('N', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 18))),
+                      Transform.rotate(angle: rotation,
+                        child: const Icon(Icons.navigation, color: gold, size: 112)),
+                    ])),
+                  const SizedBox(height: 18),
+                  Text('اتجه مع السهم نحو القبلة', style: const TextStyle(color: Colors.white70, fontSize: 16)),
+                  Text('اتجاه الهاتف: ${heading.toStringAsFixed(0)}°',
+                    style: const TextStyle(color: Colors.white38, fontSize: 13)),
+                ]);
+              },
+            ),
+          ]),
+        ),
+      ),
+    ),
+  );
 }
