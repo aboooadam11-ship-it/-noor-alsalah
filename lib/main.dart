@@ -1,0 +1,88 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() => runApp(const MawaqitApp());
+const gold = Color(0xFFD6B15E), bg = Color(0xFF090B0E), panel = Color(0xFF171A20);
+
+class City {
+  final String name; final double lat, lon;
+  const City(this.name,this.lat,this.lon);
+}
+const cities = <City>[
+ City('القاهرة',30.0444,31.2357),City('الجيزة',30.0131,31.2089),City('الإسكندرية',31.2001,29.9187),
+ City('القليوبية',30.3292,31.2168),City('البحيرة',30.8481,30.3436),City('كفر الشيخ',31.1107,30.9388),
+ City('الغربية',30.8754,31.0335),City('المنوفية',30.5972,30.9876),City('الدقهلية',31.0364,31.3807),
+ City('دمياط',31.4175,31.8144),City('الشرقية',30.5877,31.5020),City('الإسماعيلية',30.5965,32.2715),
+ City('بورسعيد',31.2653,32.3019),City('السويس',29.9668,32.5498),City('شمال سيناء',31.1310,33.7984),
+ City('جنوب سيناء',28.1099,33.5800),City('بني سويف',29.0661,31.0994),City('الفيوم',29.3084,30.8428),
+ City('المنيا',28.1099,30.7503),City('أسيوط',27.1783,31.1859),City('سوهاج',26.5591,31.6957),
+ City('قنا',26.1551,32.7160),City('الأقصر',25.6872,32.6396),City('أسوان',24.0889,32.8998),
+ City('البحر الأحمر',27.2579,33.8116),City('الوادي الجديد',25.4500,30.5500),City('مطروح',31.3543,27.2373),
+];
+
+class MawaqitApp extends StatelessWidget {
+ const MawaqitApp({super.key});
+ @override Widget build(BuildContext context)=>MaterialApp(debugShowCheckedModeBanner:false,title:'مواقيت الصلاة',
+  theme:ThemeData.dark().copyWith(scaffoldBackgroundColor:bg,colorScheme:const ColorScheme.dark(primary:gold,surface:panel)),
+  home:const PrayerHome());
+}
+class PrayerHome extends StatefulWidget { const PrayerHome({super.key}); @override State<PrayerHome> createState()=>_PrayerHomeState(); }
+class _PrayerHomeState extends State<PrayerHome>{
+ City selected=cities[0]; Map<String,DateTime> times={}; Timer? ticker; DateTime now=DateTime.now(); bool locating=false; String? message;
+ final names=const ['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'];
+ @override void initState(){super.initState();_load();_calculate();ticker=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState(()=>now=DateTime.now());});}
+ @override void dispose(){ticker?.cancel();super.dispose();}
+ Future<void> _load()async{final p=await SharedPreferences.getInstance();final s=p.getString('city');if(s!=null&&cities.any((c)=>c.name==s)){selected=cities.firstWhere((c)=>c.name==s);_calculate();}}
+ Future<void> _choose(City c)async{setState(()=>selected=c);final p=await SharedPreferences.getInstance();await p.setString('city',c.name);_calculate();}
+ double rad(double x)=>x*math.pi/180; double deg(double x)=>x*180/math.pi;
+ DateTime at(DateTime d,double minutes)=>DateTime(d.year,d.month,d.day).add(Duration(minutes:minutes.round()));
+ DateTime solar(DateTime d,double lat,double lon,double angle,{bool morning=false,bool asr=false}){
+  final n=d.difference(DateTime(d.year,1,1)).inDays+1,g=2*math.pi/365*(n-1);
+  final eq=229.18*(.000075+.001868*math.cos(g)-.032077*math.sin(g)-.014615*math.cos(2*g)-.040849*math.sin(2*g));
+  final dec=.006918-.399912*math.cos(g)+.070257*math.sin(g)-.006758*math.cos(2*g)+.000907*math.sin(2*g)-.002697*math.cos(3*g)+.00148*math.sin(3*g);
+  final noon=12-lon/15-eq/60; double h;
+  if(asr){final alt=math.atan(1/(1+math.tan(rad((lat-deg(dec)).abs()))));final c=(math.sin(math.pi/2-alt)-math.sin(rad(lat))*math.sin(dec))/(math.cos(rad(lat))*math.cos(dec));h=deg(math.acos(c.clamp(-1.0,1.0)));}
+  else{final c=(math.sin(rad(angle))-math.sin(rad(lat))*math.sin(dec))/(math.cos(rad(lat))*math.cos(dec));h=deg(math.acos(c.clamp(-1.0,1.0)));}
+  return at(d,(noon+(morning?-h/15:h/15))*60);
+ }
+ void _calculate(){final d=DateTime.now(),lat=selected.lat,lon=selected.lon;setState(()=>times={
+  'الفجر':solar(d,lat,lon,19.5,morning:true),'الشروق':solar(d,lat,lon,.833,morning:true),
+  'الظهر':solar(d,lat,lon,0).add(const Duration(minutes:2)),'العصر':solar(d,lat,lon,0,asr:true),
+  'المغرب':solar(d,lat,lon,.833),'العشاء':solar(d,lat,lon,17.5)});}
+ Future<void> _locate()async{setState(()=>locating=true);try{
+  if(!await Geolocator.isLocationServiceEnabled())throw Exception('فعّل خدمة الموقع.');
+  var p=await Geolocator.checkPermission();if(p==LocationPermission.denied)p=await Geolocator.requestPermission();
+  if(p==LocationPermission.denied||p==LocationPermission.deniedForever)throw Exception('اسمح للتطبيق باستخدام الموقع.');
+  final pos=await Geolocator.getCurrentPosition();final c=cities.reduce((a,b){
+   final da=math.pow(a.lat-pos.latitude,2)+math.pow(a.lon-pos.longitude,2),db=math.pow(b.lat-pos.latitude,2)+math.pow(b.lon-pos.longitude,2);return da<db?a:b;});
+  await _choose(c);message='تم اختيار أقرب مدينة: ${c.name}';
+ }catch(e){message=e.toString().replaceFirst('Exception: ','');}finally{if(mounted)setState(()=>locating=false);}}
+ DateTime? get next{for(final n in names.where((x)=>x!='الشروق')){final t=times[n];if(t!=null&&t.isAfter(now))return t;}return times['الفجر']?.add(const Duration(days:1));}
+ String get nextName{for(final n in names.where((x)=>x!='الشروق')){if(times[n]?.isAfter(now)??false)return n;}return 'الفجر';}
+ String fmt(DateTime? d)=>d==null?'--:--':DateFormat('hh:mm a').format(d);
+ @override Widget build(BuildContext context){
+  final t=next,remain=t==null?Duration.zero:t.difference(now);
+  final counter='${remain.inHours.toString().padLeft(2,'0')}:${(remain.inMinutes%60).toString().padLeft(2,'0')}:${(remain.inSeconds%60).toString().padLeft(2,'0')}';
+  return Directionality(textDirection:TextDirection.rtl,child:Scaffold(appBar:AppBar(backgroundColor:bg,centerTitle:true,title:const Text('مواقيت الصلاة',style:TextStyle(color:gold,fontWeight:FontWeight.bold))),
+   body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
+    Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF282316),panel]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold.withOpacity(.35))),
+     child:Column(children:[Text(DateFormat('EEEE، d MMMM yyyy','ar').format(now),style:const TextStyle(color:Colors.white70)),const SizedBox(height:8),
+      Text(selected.name,style:const TextStyle(color:gold,fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:18),
+      const Text('الصلاة القادمة',style:TextStyle(color:Colors.white70)),Text(nextName,style:const TextStyle(color:gold,fontSize:30,fontWeight:FontWeight.bold)),
+      Text(counter,style:const TextStyle(fontSize:32,fontWeight:FontWeight.w600,letterSpacing:2)),const Text('الوقت المتبقي',style:TextStyle(color:Colors.white54,fontSize:12))])),
+    const SizedBox(height:18),...names.map((n)=>Container(margin:const EdgeInsets.only(bottom:9),padding:const EdgeInsets.symmetric(horizontal:18,vertical:15),
+     decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(15)),child:Row(children:[Icon(n=='الشروق'?Icons.wb_sunny_outlined:Icons.mosque,color:gold),
+      const SizedBox(width:12),Expanded(child:Text(n,style:const TextStyle(fontSize:17))),Text(fmt(times[n]),style:const TextStyle(color:gold,fontSize:17,fontWeight:FontWeight.bold))]))),
+    OutlinedButton.icon(onPressed:locating?null:_locate,icon:locating?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.my_location),
+     label:const Text('تحديد موقعي تلقائيًا'),style:OutlinedButton.styleFrom(foregroundColor:gold,side:const BorderSide(color:gold))),
+    const SizedBox(height:12),DropdownButtonFormField<City>(value:selected,dropdownColor:panel,decoration:const InputDecoration(labelText:'اختر المحافظة / المدينة',border:OutlineInputBorder()),
+     items:cities.map((c)=>DropdownMenuItem(value:c,child:Text(c.name))).toList(),onChanged:(c){if(c!=null)_choose(c);}),
+    if(message!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(message!,style:const TextStyle(color:gold))),
+    const SizedBox(height:18),const Center(child:Text('المواقيت الحالية تقديرية وتحتاج اعتماد طريقة الحساب وضبطها قبل الاستخدام الرسمي.',style:TextStyle(color:Colors.white38,fontSize:11),textAlign:TextAlign.center))
+   ]))));
+ }
+}
