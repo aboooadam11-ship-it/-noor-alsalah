@@ -228,15 +228,57 @@ class QuranLibraryPage extends StatelessWidget {
  ]);
 }
 
-class AzkarPage extends StatelessWidget {
+class AzkarPage extends StatefulWidget {
  const AzkarPage({super.key});
- static const items=[('أذكار الصباح','أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.'),('أذكار المساء','أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.'),('بعد الصلاة','أستغفر الله، أستغفر الله، أستغفر الله.'),('أذكار النوم','باسمك اللهم أموت وأحيا.')];
- @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(18),children:[
-  Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF302817),panel]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold)),child:const Column(children:[Icon(Icons.favorite,color:gold,size:44),SizedBox(height:10),Text('الأذكار',style:TextStyle(color:gold,fontSize:24,fontWeight:FontWeight.bold)),Text('طمأنينة وذكر لله',style:TextStyle(color:Colors.white70))])),
-  const SizedBox(height:14),...items.map((e)=>Card(color:panel,child:ListTile(leading:const Icon(Icons.auto_awesome,color:gold),title:Text(e.$1,style:const TextStyle(color:gold,fontWeight:FontWeight.bold)),subtitle:Padding(padding:const EdgeInsets.only(top:8),child:Text(e.$2,style:const TextStyle(height:1.8))),isThreeLine:true))),
- ]);
+ @override State<AzkarPage> createState()=>_AzkarPageState();
 }
-
+class _AzkarPageState extends State<AzkarPage> {
+ static const items = <(String,String,int)>[
+  ('أذكار الصباح','أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير. رب أسألك خير ما في هذا اليوم وخير ما بعده، وأعوذ بك من شر ما في هذا اليوم وشر ما بعده.',1),
+  ('أذكار الصباح','اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور.',1),
+  ('أذكار الصباح','رضيت بالله ربًا، وبالإسلام دينًا، وبمحمد ﷺ نبيًا.',3),
+  ('أذكار الصباح','سبحان الله وبحمده.',100),
+  ('أذكار المساء','أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير. رب أسألك خير ما في هذه الليلة وخير ما بعدها، وأعوذ بك من شر ما في هذه الليلة وشر ما بعدها.',1),
+  ('أذكار المساء','اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير.',1),
+  ('أذكار المساء','رضيت بالله ربًا، وبالإسلام دينًا، وبمحمد ﷺ نبيًا.',3),
+  ('أذكار المساء','سبحان الله وبحمده.',100),
+  ('بعد الصلاة','أستغفر الله، أستغفر الله، أستغفر الله. اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام.',1),
+  ('بعد الصلاة','سبحان الله.',33),
+  ('بعد الصلاة','الحمد لله.',33),
+  ('بعد الصلاة','الله أكبر.',33),
+  ('قبل النوم','باسمك اللهم أموت وأحيا.',1),
+  ('قبل النوم','اللهم قني عذابك يوم تبعث عبادك.',3),
+  ('قبل النوم','سبحان الله.',33),
+  ('قبل النوم','الحمد لله.',33),
+  ('قبل النوم','الله أكبر.',34),
+ ];
+ final Map<int,int> counts={};
+ String category='أذكار الصباح';
+ @override Widget build(BuildContext context)=>Directionality(
+  textDirection:ui.TextDirection.rtl,
+  child:ListView(padding:const EdgeInsets.all(18),children:[
+   Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF302817),panel]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold)),child:const Column(children:[Icon(Icons.favorite,color:gold,size:44),SizedBox(height:10),Text('الأذكار',style:TextStyle(color:gold,fontSize:24,fontWeight:FontWeight.bold)),Text('طمأنينة وذكر لله',style:TextStyle(color:Colors.white70))])),
+   const SizedBox(height:14),
+   Wrap(spacing:8,runSpacing:8,children:['أذكار الصباح','أذكار المساء','بعد الصلاة','قبل النوم'].map((c)=>ChoiceChip(label:Text(c),selected:category==c,selectedColor:gold,onSelected:(_)=>setState(()=>category=c),labelStyle:TextStyle(color:category==c?bg:Colors.white))).toList()),
+   const SizedBox(height:14),
+   ...items.asMap().entries.where((e)=>e.value.$1==category).map((entry){
+    final i=entry.key;final item=entry.value;final count=counts[i]??0;final done=count>=item.$3;
+    return Card(color:panel,margin:const EdgeInsets.only(bottom:12),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+     Text(item.$2,style:const TextStyle(fontSize:17,height:1.9,color:Colors.white)),
+     const SizedBox(height:12),
+     Row(children:[
+      Text('التكرار: $count / ${item.$3}',style:const TextStyle(color:gold,fontWeight:FontWeight.bold)),
+      const Spacer(),
+      IconButton(tooltip:'إعادة العداد',onPressed:()=>setState(()=>counts[i]=0),icon:const Icon(Icons.refresh,color:Colors.white70)),
+      FilledButton(onPressed:done?null:()=>setState(()=>counts[i]=count+1),style:FilledButton.styleFrom(backgroundColor:gold,foregroundColor:bg),child:Text(done?'تم ✓':'تسبيح +1')),
+     ])
+    ])));
+   }),
+   const SizedBox(height:8),
+   const Text('الأذكار المعروضة مختارة من الأذكار المشهورة، ويُستحسن مراجعة النصوص والتخريج قبل اعتمادها كمرجع ديني.',style:TextStyle(color:Colors.white38,fontSize:11,height:1.6),textAlign:TextAlign.center),
+  ]),
+ );
+}
 class QiblaPage extends StatelessWidget {
   final City city;
   const QiblaPage({super.key, required this.city});
