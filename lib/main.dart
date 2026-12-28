@@ -206,7 +206,7 @@ Future<void> _choose(City c)async{setState(()=>selected=c);final p=await SharedP
      appBar: AppBar(
       backgroundColor: bg,
       centerTitle: true,
-      title: const Text('مواقيت الصلاة', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      title: const Text('نور الصلاة', style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
       actions: [
        IconButton(
         tooltip: 'إعدادات التنبيهات',
