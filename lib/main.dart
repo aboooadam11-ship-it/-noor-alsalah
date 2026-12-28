@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/services.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -228,6 +229,66 @@ class QuranLibraryPage extends StatefulWidget {
  @override State<QuranLibraryPage> createState()=>_QuranLibraryPageState();
 }
 class _QuranLibraryPageState extends State<QuranLibraryPage> {
+ static const List<(String,String)> quranReciters=[
+  ('محمد صديق المنشاوي','المنشاوي'),
+  ('محمود خليل الحصري','الحصري'),
+  ('عبدالباسط عبدالصمد','عبدالباسط'),
+  ('مشاري راشد العفاسي','مشاري العفاسي'),
+  ('سعد الغامدي','سعد الغامدي'),
+  ('ناصر القطامي','ناصر القطامي'),
+ ];
+ final AudioPlayer _quranPlayer=AudioPlayer();
+ String _selectedReciter='محمود خليل الحصري';
+ String? _playingSurah;
+ bool _audioLoading=false;
+ bool _audioPlaying=false;
+ String? _audioError;
+ @override void dispose(){_quranPlayer.dispose();super.dispose();}
+ Future<Map<String,dynamic>> _getJson(String url) async {
+  final client=HttpClient()..connectionTimeout=const Duration(seconds:15);
+  try {
+   final request=await client.getUrl(Uri.parse(url));
+   request.headers.set(HttpHeaders.userAgentHeader,'NoorAlSalah/1.0');
+   final response=await request.close().timeout(const Duration(seconds:20));
+   final body=await response.transform(utf8.decoder).join();
+   if(response.statusCode<200||response.statusCode>=300)throw HttpException('HTTP ${response.statusCode}');
+   return jsonDecode(body) as Map<String,dynamic>;
+  } finally {client.close(force:true);}
+ }
+ Future<void> _playSurah(int number,String name) async {
+  if(_audioLoading)return;
+  setState(()=>{_audioLoading=true,_audioError=null,_playingSurah=name});
+  try {
+   final query=Uri.encodeQueryComponent(quranReciters.firstWhere((r)=>r.$1==_selectedReciter).$2);
+   final reciters=await _getJson('https://api.mp3quran.net/v4/reciters?q=$query');
+   final reciterRows=(reciters['data'] as List?)?.cast<Map<String,dynamic>>()??[];
+   if(reciterRows.isEmpty)throw Exception('لم نعثر على تسجيل لهذا القارئ.');
+   final reciterCode=reciterRows.first['code'] as String;
+   final recitations=await _getJson('https://api.mp3quran.net/v4/recitations?reciter=${Uri.encodeQueryComponent(reciterCode)}&riwayah=hafs_an_asim');
+   final rows=(recitations['data'] as List?)?.cast<Map<String,dynamic>>()??[];
+   if(rows.isEmpty)throw Exception('لا توجد رواية حفص متاحة لهذا القارئ.');
+   final available=rows.firstWhere((r){
+    final coverage=r['coverage'] as Map<String,dynamic>?;
+    return (coverage?['surahs'] as List?)?.contains(number)??false;
+   },orElse:()=>rows.first);
+   final code=available['code'] as String;
+   final audio=await _getJson('https://api.mp3quran.net/v4/recitations/$code/surahs/$number');
+   final data=audio['data'] as Map<String,dynamic>;
+   final files=data['files'] as Map<String,dynamic>;
+   final original=files['mp3_64'] as Map<String,dynamic>? ?? files['original'] as Map<String,dynamic>?;
+   final url=original?['url'] as String?;
+   if(url==null||url.isEmpty)throw Exception('التسجيل غير متاح لهذه السورة.');
+   await _quranPlayer.stop();
+   await _quranPlayer.play(UrlSource(url));
+   if(mounted)setState(()=>{_audioLoading=false,_audioPlaying=true,_audioError=null});
+  } catch(e) {
+   if(mounted)setState(()=>{_audioLoading=false,_audioPlaying=false,_audioError='تعذر تشغيل السورة. تأكد من الإنترنت أو جرّب قارئًا آخر.'});
+  }
+ }
+ Future<void> _stopQuran() async {
+  await _quranPlayer.stop();
+  if(mounted)setState(()=>_audioPlaying=false);
+ }
  static const List<(String,int,String)> surahs=[
   ('الفاتحة',7,'مكية'),('البقرة',286,'مدنية'),('آل عمران',200,'مدنية'),('النساء',176,'مدنية'),('المائدة',120,'مدنية'),('الأنعام',165,'مكية'),('الأعراف',206,'مكية'),('الأنفال',75,'مدنية'),('التوبة',129,'مدنية'),('يونس',109,'مكية'),('هود',123,'مكية'),('يوسف',111,'مكية'),('الرعد',43,'مدنية'),('إبراهيم',52,'مكية'),('الحجر',99,'مكية'),('النحل',128,'مكية'),('الإسراء',111,'مكية'),('الكهف',110,'مكية'),('مريم',98,'مكية'),('طه',135,'مكية'),('الأنبياء',112,'مكية'),('الحج',78,'مدنية'),('المؤمنون',118,'مكية'),('النور',64,'مدنية'),('الفرقان',77,'مكية'),('الشعراء',227,'مكية'),('النمل',93,'مكية'),('القصص',88,'مكية'),('العنكبوت',69,'مكية'),('الروم',60,'مكية'),('لقمان',34,'مكية'),('السجدة',30,'مكية'),('الأحزاب',73,'مدنية'),('سبأ',54,'مكية'),('فاطر',45,'مكية'),('يس',83,'مكية'),('الصافات',182,'مكية'),('ص',88,'مكية'),('الزمر',75,'مكية'),('غافر',85,'مكية'),('فصلت',54,'مكية'),('الشورى',53,'مكية'),('الزخرف',89,'مكية'),('الدخان',59,'مكية'),('الجاثية',37,'مكية'),('الأحقاف',35,'مكية'),('محمد',38,'مدنية'),('الفتح',29,'مدنية'),('الحجرات',18,'مدنية'),('ق',45,'مكية'),('الذاريات',60,'مكية'),('الطور',49,'مكية'),('النجم',62,'مكية'),('القمر',55,'مكية'),('الرحمن',78,'مدنية'),('الواقعة',96,'مكية'),('الحديد',29,'مدنية'),('المجادلة',22,'مدنية'),('الحشر',24,'مدنية'),('الممتحنة',13,'مدنية'),('الصف',14,'مدنية'),('الجمعة',11,'مدنية'),('المنافقون',11,'مدنية'),('التغابن',18,'مدنية'),('الطلاق',12,'مدنية'),('التحريم',12,'مدنية'),('الملك',30,'مكية'),('القلم',52,'مكية'),('الحاقة',52,'مكية'),('المعارج',44,'مكية'),('نوح',28,'مكية'),('الجن',28,'مكية'),('المزمل',20,'مكية'),('المدثر',56,'مكية'),('القيامة',40,'مكية'),('الإنسان',31,'مدنية'),('المرسلات',50,'مكية'),('النبأ',40,'مكية'),('النازعات',46,'مكية'),('عبس',42,'مكية'),('التكوير',29,'مكية'),('الانفطار',19,'مكية'),('المطففين',36,'مكية'),('الانشقاق',25,'مكية'),('البروج',22,'مكية'),('الطارق',17,'مكية'),('الأعلى',19,'مكية'),('الغاشية',26,'مكية'),('الفجر',30,'مكية'),('البلد',20,'مكية'),('الشمس',15,'مكية'),('الليل',21,'مكية'),('الضحى',11,'مكية'),('الشرح',8,'مكية'),('التين',8,'مكية'),('العلق',19,'مكية'),('القدر',5,'مكية'),('البينة',8,'مدنية'),('الزلزلة',8,'مدنية'),('العاديات',11,'مكية'),('القارعة',11,'مكية'),('التكاثر',8,'مكية'),('العصر',3,'مكية'),('الهمزة',9,'مكية'),('الفيل',5,'مكية'),('قريش',4,'مكية'),('الماعون',7,'مكية'),('الكوثر',3,'مكية'),('الكافرون',6,'مكية'),('النصر',3,'مدنية'),('المسد',5,'مكية'),('الإخلاص',4,'مكية'),('الفلق',5,'مكية'),('الناس',6,'مكية')
  ];
@@ -287,13 +348,26 @@ class _QuranLibraryPageState extends State<QuranLibraryPage> {
   return Directionality(textDirection:ui.TextDirection.rtl,child:Column(children:[
    Padding(padding:const EdgeInsets.fromLTRB(18,18,18,8),child:Container(width:double.infinity,padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF302817),panel]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold)),child:const Column(children:[Icon(Icons.menu_book,color:gold,size:42),SizedBox(height:8),Text('القرآن الكريم',style:TextStyle(color:gold,fontSize:24,fontWeight:FontWeight.bold)),Text('المصحف كاملًا — 114 سورة و 6236 آية',style:TextStyle(color:Colors.white70))]))),
    Padding(padding:const EdgeInsets.symmetric(horizontal:18,vertical:8),child:TextField(onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(hintText:'ابحث باسم السورة أو رقمها',prefixIcon:const Icon(Icons.search,color:gold),filled:true,fillColor:panel,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide.none)))),
+   Padding(padding:const EdgeInsets.fromLTRB(18,4,18,8),child:Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(14),border:Border.all(color:gold.withOpacity(.35))),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    const Text('استمع إلى القرآن الكريم',style:TextStyle(color:gold,fontWeight:FontWeight.bold,fontSize:16)),
+    const SizedBox(height:8),
+    DropdownButtonFormField<String>(value:_selectedReciter,dropdownColor:panel,decoration:const InputDecoration(labelText:'اختر القارئ',border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:10,vertical:6)),items:quranReciters.map((r)=>DropdownMenuItem(value:r.$1,child:Text(r.$1))).toList(),onChanged:_audioLoading?null:(v){if(v!=null)setState(()=>_selectedReciter=v);}),
+    const SizedBox(height:8),
+    Row(children:[
+     Expanded(child:Text(_audioLoading?'جارٍ تجهيز التلاوة...':_playingSurah==null?'اختر سورة واضغط علامة التشغيل':_audioPlaying?'تُشغّل الآن: $_playingSurah':'آخر سورة: $_playingSurah',style:const TextStyle(color:Colors.white70,fontSize:12))),
+     if(_audioLoading)const SizedBox(width:22,height:22,child:CircularProgressIndicator(strokeWidth:2,color:gold)),
+     if(_audioPlaying)IconButton(onPressed:_stopQuran,icon:const Icon(Icons.stop_circle,color:gold,size:30),tooltip:'إيقاف'),
+    ]),
+    if(_audioError!=null)Text(_audioError!,style:const TextStyle(color:Colors.orangeAccent,fontSize:12)),
+    const Text('التشغيل يحتاج اتصالًا بالإنترنت حاليًا. تنزيل السور للاستماع دون إنترنت سيُضاف بعد اختبار التشغيل.',style:TextStyle(color:Colors.white38,fontSize:10)),
+   ]))),
    Expanded(child:ListView.builder(padding:const EdgeInsets.fromLTRB(18,4,18,18),itemCount:filtered.length,itemBuilder:(context,index){
     final entry=filtered[index];final number=entry.key+1;final s=entry.value;
     return Card(color:panel,margin:const EdgeInsets.only(bottom:8),child:ListTile(
      leading:Container(width:42,height:42,alignment:Alignment.center,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:gold.withOpacity(.7))),child:Text('$number',style:const TextStyle(color:gold,fontWeight:FontWeight.bold))),
      title:Text(s.$1,style:const TextStyle(color:gold,fontSize:18,fontWeight:FontWeight.bold)),
      subtitle:Text('${s.$2} آية • سورة ${s.$3}',style:const TextStyle(color:Colors.white60)),
-     trailing:const Icon(Icons.chevron_left,color:gold),
+     trailing:IconButton(tooltip:'تشغيل تلاوة السورة',icon:Icon(_audioPlaying&&_playingSurah==s.$1?Icons.graphic_eq:Icons.play_circle_outline,color:gold,size:30),onPressed:()=>_playSurah(number,s.$1)),
      onTap:()=>_openSurah(context,number,s),
     ));
    })),
