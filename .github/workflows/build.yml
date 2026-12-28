@@ -108,8 +108,8 @@ jobs:
           ]
           missing = [name for name in permissions if f'android.permission.{name}' not in s]
           if missing:
-              lines = "".join(f'    <uses-permission android:name="android.permission.{name}" />\\n' for name in missing)
-              s = s.replace(marker, marker + "\\n" + lines, 1)
+              lines = "".join(f'    <uses-permission android:name="android.permission.{name}" />\n' for name in missing)
+              s = s.replace(marker, marker + "\n" + lines, 1)
               p.write_text(s)
           PY
       - name: Download and verify complete Uthmani Quran text
