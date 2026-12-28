@@ -30,7 +30,7 @@ void main() async {
   runApp(const MawaqitApp());
 }
 const gold = Color(0xFFD6B15E), bg = Color(0xFF090B0E), panel = Color(0xFF171A20);
-const adhanVoices = ['محمد صديق المنشاوي','محمود خليل الحصري','نصر الدين طوبار','مشاري راشد العفاسي','ناصر','عبدالباسط عبدالصمد','سعد الغامدي'];
+const adhanVoices = ['محمد صديق المنشاوي','محمود خليل الحصري','نصر الدين طوبار','مشاري راشد العفاسي','ناصر القطامي','عبدالباسط عبدالصمد','سعد الغامدي'];
 
 class City {
   final String name; final double lat, lon;
@@ -491,10 +491,28 @@ class AlertSettingsPage extends StatefulWidget {
 class _AlertSettingsPageState extends State<AlertSettingsPage> {
   late bool before=widget.tenMinuteAlert;
   late bool atPrayer=widget.prayerAlert;
+  String selectedAdhanVoice=adhanVoices.first;
+  @override void initState(){super.initState();_loadAdhanVoice();}
+  Future<void> _loadAdhanVoice() async {
+    final p=await SharedPreferences.getInstance();
+    final saved=p.getString('selectedAdhanVoice');
+    if(saved!=null && adhanVoices.contains(saved) && mounted){setState(()=>selectedAdhanVoice=saved);}
+  }
+  Future<void> _saveAdhanVoice(String voice) async {
+    setState(()=>selectedAdhanVoice=voice);
+    final p=await SharedPreferences.getInstance();
+    await p.setString('selectedAdhanVoice',voice);
+  }
   @override Widget build(BuildContext context)=>Directionality(
     textDirection:ui.TextDirection.rtl,
     child:Scaffold(appBar:AppBar(title:const Text('إعدادات التنبيهات',style:TextStyle(color:gold))),
       body:ListView(padding:const EdgeInsets.all(18),children:[
+        const Text('صوت الأذان المفضل',style:TextStyle(color:gold,fontSize:16,fontWeight:FontWeight.bold)),
+        const SizedBox(height:8),
+        DropdownButtonFormField<String>(value:selectedAdhanVoice,decoration:const InputDecoration(border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:12,vertical:8)),dropdownColor:panel,items:adhanVoices.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v){if(v!=null)_saveAdhanVoice(v);}),
+        const SizedBox(height:8),
+        const Text('تم حفظ اختيارك. ربط ملفات أصوات الأذان وتشغيلها سيأتي في خطوة لاحقة.',style:TextStyle(color:Colors.white54,fontSize:12)),
+        const Divider(color:Colors.white12),
         SwitchListTile(value:before,activeColor:gold,title:const Text('تنبيه قبل الأذان بـ10 دقائق'),
           subtitle:const Text('إشعار قبل موعد كل صلاة'),
           onChanged:(v)async{setState(()=>before=v);await widget.onChanged(before,atPrayer);}),
