@@ -105,6 +105,33 @@ jobs:
               raise RuntimeError(f"Expected 6236 Quran verses, got {total}")
           print(f"Verified and bundled all 114 surahs and {total} ayahs.")
           PY
+      - name: Bundle verified adhan recordings for Android notification channels
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+          from urllib.parse import quote
+
+          files = {
+              "adhan_minshawi": "Mohamed_Siddiq_El-Minshawi_-_Egypt_1_(محمد_صديق_المنشاوي_-_مصر).mp3",
+              "adhan_hussary": "Mahmoud_Khalil_Al_Hussary_-_Cairo_(محمود_خليل_الحصري_-_القاهرة).mp3",
+              "adhan_toubar": "Nasreddine_Toubar_(نصر_الدين_طوبار).mp3",
+              "adhan_mishary": "Mishary_Rashid_Alafasy_1_-_Kuwait_(مشاري_راشد_العفاسي_-_الكويت).mp3",
+              "adhan_qatami": "Nasser_Al_Qatami_-_HQ_(ناصر_القطامي).mp3",
+              "adhan_abdulbasit": "Abdulbasit_Abdusamad_1_-_Egypt_(عبد_الباسط_عبد_الصمد_-_مصر).mp3",
+          }
+          out = Path("android/app/src/main/res/raw")
+          out.mkdir(parents=True, exist_ok=True)
+          for resource, filename in files.items():
+              url = "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/" + quote(filename)
+              request = Request(url, headers={"User-Agent": "NoorAlSalah/1.0"})
+              with urlopen(request, timeout=60) as response:
+                  data = response.read()
+              if len(data) < 10000 or not data.startswith(b"ID3") and not data.startswith(b"\xff\xfb"):
+                  raise RuntimeError(f"Invalid or empty adhan audio: {resource}")
+              (out / f"{resource}.mp3").write_bytes(data)
+              print(f"Bundled {resource}: {len(data)} bytes")
+          PY
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
