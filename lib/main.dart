@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -492,6 +493,9 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
   late bool before=widget.tenMinuteAlert;
   late bool atPrayer=widget.prayerAlert;
   String selectedAdhanVoice=adhanVoices.first;
+  final AudioPlayer _adhanPreviewPlayer=AudioPlayer();
+  bool _previewPlaying=false;
+  static const String _previewAdhanUrl='https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg';
   @override void initState(){super.initState();_loadAdhanVoice();}
   Future<void> _loadAdhanVoice() async {
     final p=await SharedPreferences.getInstance();
@@ -503,6 +507,13 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
     final p=await SharedPreferences.getInstance();
     await p.setString('selectedAdhanVoice',voice);
   }
+  @override void dispose(){_adhanPreviewPlayer.dispose();super.dispose();}
+  Future<void> _togglePreview() async {
+    try {
+      if(_previewPlaying){await _adhanPreviewPlayer.stop();if(mounted)setState(()=>_previewPlaying=false);}
+      else {await _adhanPreviewPlayer.play(UrlSource(_previewAdhanUrl));if(mounted)setState(()=>_previewPlaying=true);_adhanPreviewPlayer.onPlayerComplete.listen((_){if(mounted)setState(()=>_previewPlaying=false);});}
+    } catch (_) {if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر تشغيل المعاينة. تحقق من اتصال الإنترنت.')));}
+  }
   @override Widget build(BuildContext context)=>Directionality(
     textDirection:ui.TextDirection.rtl,
     child:Scaffold(appBar:AppBar(title:const Text('إعدادات التنبيهات',style:TextStyle(color:gold))),
@@ -511,7 +522,9 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
         const SizedBox(height:8),
         DropdownButtonFormField<String>(value:selectedAdhanVoice,decoration:const InputDecoration(border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:12,vertical:8)),dropdownColor:panel,items:adhanVoices.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v){if(v!=null)_saveAdhanVoice(v);}),
         const SizedBox(height:8),
-        const Text('تم حفظ اختيارك. ربط ملفات أصوات الأذان وتشغيلها سيأتي في خطوة لاحقة.',style:TextStyle(color:Colors.white54,fontSize:12)),
+        const Text('المعاينة التالية تسجيل أذان عام مجاني، وليست بصوت القارئ المختار.',style:TextStyle(color:Colors.white54,fontSize:12)),
+        const SizedBox(height:8),
+        FilledButton.icon(onPressed:_togglePreview,style:FilledButton.styleFrom(backgroundColor:gold,foregroundColor:bg),icon:Icon(_previewPlaying?Icons.stop:Icons.play_arrow),label:Text(_previewPlaying?'إيقاف معاينة الأذان':'استمع إلى معاينة الأذان')),
         const Divider(color:Colors.white12),
         SwitchListTile(value:before,activeColor:gold,title:const Text('تنبيه قبل الأذان بـ10 دقائق'),
           subtitle:const Text('إشعار قبل موعد كل صلاة'),
