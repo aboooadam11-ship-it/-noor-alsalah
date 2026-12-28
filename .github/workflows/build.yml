@@ -67,6 +67,7 @@ jobs:
               "USE_FULL_SCREEN_INTENT",
               "RECEIVE_BOOT_COMPLETED",
               "WAKE_LOCK",
+              "INTERNET",
           ]
           missing = [name for name in permissions if f'android.permission.{name}' not in s]
           if missing:
