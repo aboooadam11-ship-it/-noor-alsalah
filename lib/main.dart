@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -227,127 +229,44 @@ class QuranLibraryPage extends StatefulWidget {
 }
 class _QuranLibraryPageState extends State<QuranLibraryPage> {
  static const List<(String,int,String)> surahs=[
-  ('الفاتحة',7,'مكية'),
-  ('البقرة',286,'مدنية'),
-  ('آل عمران',200,'مدنية'),
-  ('النساء',176,'مدنية'),
-  ('المائدة',120,'مدنية'),
-  ('الأنعام',165,'مكية'),
-  ('الأعراف',206,'مكية'),
-  ('الأنفال',75,'مدنية'),
-  ('التوبة',129,'مدنية'),
-  ('يونس',109,'مكية'),
-  ('هود',123,'مكية'),
-  ('يوسف',111,'مكية'),
-  ('الرعد',43,'مدنية'),
-  ('إبراهيم',52,'مكية'),
-  ('الحجر',99,'مكية'),
-  ('النحل',128,'مكية'),
-  ('الإسراء',111,'مكية'),
-  ('الكهف',110,'مكية'),
-  ('مريم',98,'مكية'),
-  ('طه',135,'مكية'),
-  ('الأنبياء',112,'مكية'),
-  ('الحج',78,'مدنية'),
-  ('المؤمنون',118,'مكية'),
-  ('النور',64,'مدنية'),
-  ('الفرقان',77,'مكية'),
-  ('الشعراء',227,'مكية'),
-  ('النمل',93,'مكية'),
-  ('القصص',88,'مكية'),
-  ('العنكبوت',69,'مكية'),
-  ('الروم',60,'مكية'),
-  ('لقمان',34,'مكية'),
-  ('السجدة',30,'مكية'),
-  ('الأحزاب',73,'مدنية'),
-  ('سبأ',54,'مكية'),
-  ('فاطر',45,'مكية'),
-  ('يس',83,'مكية'),
-  ('الصافات',182,'مكية'),
-  ('ص',88,'مكية'),
-  ('الزمر',75,'مكية'),
-  ('غافر',85,'مكية'),
-  ('فصلت',54,'مكية'),
-  ('الشورى',53,'مكية'),
-  ('الزخرف',89,'مكية'),
-  ('الدخان',59,'مكية'),
-  ('الجاثية',37,'مكية'),
-  ('الأحقاف',35,'مكية'),
-  ('محمد',38,'مدنية'),
-  ('الفتح',29,'مدنية'),
-  ('الحجرات',18,'مدنية'),
-  ('ق',45,'مكية'),
-  ('الذاريات',60,'مكية'),
-  ('الطور',49,'مكية'),
-  ('النجم',62,'مكية'),
-  ('القمر',55,'مكية'),
-  ('الرحمن',78,'مدنية'),
-  ('الواقعة',96,'مكية'),
-  ('الحديد',29,'مدنية'),
-  ('المجادلة',22,'مدنية'),
-  ('الحشر',24,'مدنية'),
-  ('الممتحنة',13,'مدنية'),
-  ('الصف',14,'مدنية'),
-  ('الجمعة',11,'مدنية'),
-  ('المنافقون',11,'مدنية'),
-  ('التغابن',18,'مدنية'),
-  ('الطلاق',12,'مدنية'),
-  ('التحريم',12,'مدنية'),
-  ('الملك',30,'مكية'),
-  ('القلم',52,'مكية'),
-  ('الحاقة',52,'مكية'),
-  ('المعارج',44,'مكية'),
-  ('نوح',28,'مكية'),
-  ('الجن',28,'مكية'),
-  ('المزمل',20,'مكية'),
-  ('المدثر',56,'مكية'),
-  ('القيامة',40,'مكية'),
-  ('الإنسان',31,'مدنية'),
-  ('المرسلات',50,'مكية'),
-  ('النبأ',40,'مكية'),
-  ('النازعات',46,'مكية'),
-  ('عبس',42,'مكية'),
-  ('التكوير',29,'مكية'),
-  ('الانفطار',19,'مكية'),
-  ('المطففين',36,'مكية'),
-  ('الانشقاق',25,'مكية'),
-  ('البروج',22,'مكية'),
-  ('الطارق',17,'مكية'),
-  ('الأعلى',19,'مكية'),
-  ('الغاشية',26,'مكية'),
-  ('الفجر',30,'مكية'),
-  ('البلد',20,'مكية'),
-  ('الشمس',15,'مكية'),
-  ('الليل',21,'مكية'),
-  ('الضحى',11,'مكية'),
-  ('الشرح',8,'مكية'),
-  ('التين',8,'مكية'),
-  ('العلق',19,'مكية'),
-  ('القدر',5,'مكية'),
-  ('البينة',8,'مدنية'),
-  ('الزلزلة',8,'مدنية'),
-  ('العاديات',11,'مكية'),
-  ('القارعة',11,'مكية'),
-  ('التكاثر',8,'مكية'),
-  ('العصر',3,'مكية'),
-  ('الهمزة',9,'مكية'),
-  ('الفيل',5,'مكية'),
-  ('قريش',4,'مكية'),
-  ('الماعون',7,'مكية'),
-  ('الكوثر',3,'مكية'),
-  ('الكافرون',6,'مكية'),
-  ('النصر',3,'مدنية'),
-  ('المسد',5,'مكية'),
-  ('الإخلاص',4,'مكية'),
-  ('الفلق',5,'مكية'),
-  ('الناس',6,'مكية')
+  ('الفاتحة',7,'مكية'),('البقرة',286,'مدنية'),('آل عمران',200,'مدنية'),('النساء',176,'مدنية'),('المائدة',120,'مدنية'),('الأنعام',165,'مكية'),('الأعراف',206,'مكية'),('الأنفال',75,'مدنية'),('التوبة',129,'مدنية'),('يونس',109,'مكية'),('هود',123,'مكية'),('يوسف',111,'مكية'),('الرعد',43,'مدنية'),('إبراهيم',52,'مكية'),('الحجر',99,'مكية'),('النحل',128,'مكية'),('الإسراء',111,'مكية'),('الكهف',110,'مكية'),('مريم',98,'مكية'),('طه',135,'مكية'),('الأنبياء',112,'مكية'),('الحج',78,'مدنية'),('المؤمنون',118,'مكية'),('النور',64,'مدنية'),('الفرقان',77,'مكية'),('الشعراء',227,'مكية'),('النمل',93,'مكية'),('القصص',88,'مكية'),('العنكبوت',69,'مكية'),('الروم',60,'مكية'),('لقمان',34,'مكية'),('السجدة',30,'مكية'),('الأحزاب',73,'مدنية'),('سبأ',54,'مكية'),('فاطر',45,'مكية'),('يس',83,'مكية'),('الصافات',182,'مكية'),('ص',88,'مكية'),('الزمر',75,'مكية'),('غافر',85,'مكية'),('فصلت',54,'مكية'),('الشورى',53,'مكية'),('الزخرف',89,'مكية'),('الدخان',59,'مكية'),('الجاثية',37,'مكية'),('الأحقاف',35,'مكية'),('محمد',38,'مدنية'),('الفتح',29,'مدنية'),('الحجرات',18,'مدنية'),('ق',45,'مكية'),('الذاريات',60,'مكية'),('الطور',49,'مكية'),('النجم',62,'مكية'),('القمر',55,'مكية'),('الرحمن',78,'مدنية'),('الواقعة',96,'مكية'),('الحديد',29,'مدنية'),('المجادلة',22,'مدنية'),('الحشر',24,'مدنية'),('الممتحنة',13,'مدنية'),('الصف',14,'مدنية'),('الجمعة',11,'مدنية'),('المنافقون',11,'مدنية'),('التغابن',18,'مدنية'),('الطلاق',12,'مدنية'),('التحريم',12,'مدنية'),('الملك',30,'مكية'),('القلم',52,'مكية'),('الحاقة',52,'مكية'),('المعارج',44,'مكية'),('نوح',28,'مكية'),('الجن',28,'مكية'),('المزمل',20,'مكية'),('المدثر',56,'مكية'),('القيامة',40,'مكية'),('الإنسان',31,'مدنية'),('المرسلات',50,'مكية'),('النبأ',40,'مكية'),('النازعات',46,'مكية'),('عبس',42,'مكية'),('التكوير',29,'مكية'),('الانفطار',19,'مكية'),('المطففين',36,'مكية'),('الانشقاق',25,'مكية'),('البروج',22,'مكية'),('الطارق',17,'مكية'),('الأعلى',19,'مكية'),('الغاشية',26,'مكية'),('الفجر',30,'مكية'),('البلد',20,'مكية'),('الشمس',15,'مكية'),('الليل',21,'مكية'),('الضحى',11,'مكية'),('الشرح',8,'مكية'),('التين',8,'مكية'),('العلق',19,'مكية'),('القدر',5,'مكية'),('البينة',8,'مدنية'),('الزلزلة',8,'مدنية'),('العاديات',11,'مكية'),('القارعة',11,'مكية'),('التكاثر',8,'مكية'),('العصر',3,'مكية'),('الهمزة',9,'مكية'),('الفيل',5,'مكية'),('قريش',4,'مكية'),('الماعون',7,'مكية'),('الكوثر',3,'مكية'),('الكافرون',6,'مكية'),('النصر',3,'مدنية'),('المسد',5,'مكية'),('الإخلاص',4,'مكية'),('الفلق',5,'مكية'),('الناس',6,'مكية')
  ];
  String query='';
+ Future<void> _openSurah(BuildContext context,int number,(String,int,String) info) async {
+  try {
+   final raw=await rootBundle.loadString('assets/quran/$number.json');
+   final data=jsonDecode(raw) as Map<String,dynamic>;
+   final verses=(data['verses'] as List).cast<Map<String,dynamic>>();
+   if(!context.mounted)return;
+   showDialog(context:context,builder:(dialogContext)=>Directionality(
+    textDirection:ui.TextDirection.rtl,
+    child:AlertDialog(backgroundColor:panel,
+     title:Text(info.$1,style:const TextStyle(color:gold,fontWeight:FontWeight.bold)),
+     content:SizedBox(width:double.maxFinite,height:MediaQuery.of(dialogContext).size.height*.65,
+      child:Column(children:[
+       const Text('نص القرآن الكريم بالرسم العثماني — رواية حفص عن عاصم',style:TextStyle(color:Colors.white54,fontSize:11),textAlign:TextAlign.center),
+       const SizedBox(height:10),
+       Expanded(child:ListView.builder(itemCount:verses.length,itemBuilder:(context,index){
+        final verse=verses[index];
+        return Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:4),
+         child:RichText(textDirection:ui.TextDirection.rtl,textAlign:TextAlign.justify,
+          text:TextSpan(style:const TextStyle(color:Colors.white,fontSize:22,height:2.0,fontFamily:'serif'),
+           children:[TextSpan(text:'${verse['text']} '),TextSpan(text:'۞ ${index+1} ۞',style:const TextStyle(color:gold,fontSize:16))])));
+       })),
+       const SizedBox(height:6),
+       const Text('المصدر: Tanzil.net — نص منقول دون تغيير، وفق رخصة CC BY 3.0',style:TextStyle(color:Colors.white38,fontSize:10),textAlign:TextAlign.center),
+      ])),
+     actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('إغلاق',style:TextStyle(color:gold))]),
+    )));
+  } catch(e) {
+   if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر فتح السورة. سيتم إصلاح ملفات المصحف في التحديث القادم.')));
+  }
+ }
  @override Widget build(BuildContext context){
   final q=query.trim();
-  final filtered=surahs.asMap().entries.where((e)=>e.value.$1.contains(q)||'\${e.key+1}'.contains(q)).toList();
+  final filtered=surahs.asMap().entries.where((e)=>e.value.$1.contains(q)||'${e.key+1}'.contains(q)).toList();
   return Directionality(textDirection:ui.TextDirection.rtl,child:Column(children:[
-   Padding(padding:const EdgeInsets.fromLTRB(18,18,18,8),child:Container(width:double.infinity,padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF302817),panel]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold)),child:const Column(children:[Icon(Icons.menu_book,color:gold,size:42),SizedBox(height:8),Text('القرآن الكريم',style:TextStyle(color:gold,fontSize:24,fontWeight:FontWeight.bold)),Text('فهرس سور القرآن الكريم — 114 سورة',style:TextStyle(color:Colors.white70))]))),
+   Padding(padding:const EdgeInsets.fromLTRB(18,18,18,8),child:Container(width:double.infinity,padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF302817),panel]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold)),child:const Column(children:[Icon(Icons.menu_book,color:gold,size:42),SizedBox(height:8),Text('القرآن الكريم',style:TextStyle(color:gold,fontSize:24,fontWeight:FontWeight.bold)),Text('المصحف كاملًا — 114 سورة و 6236 آية',style:TextStyle(color:Colors.white70))]))),
    Padding(padding:const EdgeInsets.symmetric(horizontal:18,vertical:8),child:TextField(onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(hintText:'ابحث باسم السورة أو رقمها',prefixIcon:const Icon(Icons.search,color:gold),filled:true,fillColor:panel,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide.none)))),
    Expanded(child:ListView.builder(padding:const EdgeInsets.fromLTRB(18,4,18,18),itemCount:filtered.length,itemBuilder:(context,index){
     final entry=filtered[index];final number=entry.key+1;final s=entry.value;
@@ -356,7 +275,7 @@ class _QuranLibraryPageState extends State<QuranLibraryPage> {
      title:Text(s.$1,style:const TextStyle(color:gold,fontSize:18,fontWeight:FontWeight.bold)),
      subtitle:Text('${s.$2} آية • سورة ${s.$3}',style:const TextStyle(color:Colors.white60)),
      trailing:const Icon(Icons.chevron_left,color:gold),
-     onTap:()=>showDialog(context:context,builder:(_)=>AlertDialog(backgroundColor:panel,title:Text(s.$1,style:const TextStyle(color:gold)),content:Text('ترتيب السورة: $number\\nعدد الآيات: ${s.$2}\\nنوع السورة: ${s.$3}\\n\\nهذا فهرس السور فقط حاليًا؛ نص المصحف والتلاوات الصوتية لم يتم ربطهما بعد.',style:const TextStyle(height:1.8)),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إغلاق'))])),
+     onTap:()=>_openSurah(context,number,s),
     ));
    })),
   ]));
