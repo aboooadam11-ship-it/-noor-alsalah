@@ -35,6 +35,16 @@ void main() async {
 }
 const gold = Color(0xFFD6B15E), bg = Color(0xFF090B0E), panel = Color(0xFF171A20);
 const adhanVoices = ['محمد صديق المنشاوي','محمود خليل الحصري','نصر الدين طوبار','مشاري راشد العفاسي','ناصر القطامي','عبدالباسط عبدالصمد','سعد الغامدي'];
+const Map<String,String> adhanRawResources = {
+  'محمد صديق المنشاوي':'adhan_minshawi',
+  'محمود خليل الحصري':'adhan_hussary',
+  'نصر الدين طوبار':'adhan_toubar',
+  'مشاري راشد العفاسي':'adhan_mishary',
+  'ناصر القطامي':'adhan_qatami',
+  'عبدالباسط عبدالصمد':'adhan_abdulbasit',
+};
+String adhanChannelId(String voice) => 'adhan_full_${adhanRawResources[voice] ?? 'default'}';
+
 
 class City {
   final String name; final double lat, lon;
@@ -79,13 +89,37 @@ Future<void> _saveAlertSettings() async {
 }
 Future<void> _schedulePrayerAlerts() async {
   await prayerNotifications.cancelAll();
-  final details=NotificationDetails(android:AndroidNotificationDetails(
+  final prefs=await SharedPreferences.getInstance();
+  final voice=prefs.getString('selectedAdhanVoice') ?? 'محمد صديق المنشاوي';
+  final rawSound=adhanRawResources[voice];
+  final fullChannelId=adhanChannelId(voice);
+  final android=prayerNotifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+  if(rawSound!=null){
+    await android?.createNotificationChannel(AndroidNotificationChannel(
+      fullChannelId, 'الأذان الكامل - $voice',
+      description:'تشغيل تسجيل الأذان المختار عند دخول وقت الصلاة',
+      importance:Importance.max, playSound:true,
+      sound:RawResourceAndroidNotificationSound(rawSound),
+      audioAttributesUsage:AudioAttributesUsage.alarm,
+      enableVibration:true,
+    ));
+  }
+  final reminderDetails=NotificationDetails(android:AndroidNotificationDetails(
     prayerChannel.id, prayerChannel.name,
     channelDescription:prayerChannel.description,
+    importance:Importance.max, priority:Priority.max,
+    category:AndroidNotificationCategory.reminder,
+    visibility:NotificationVisibility.public,
+    playSound:true,
+  ));
+  final adhanDetails=NotificationDetails(android:AndroidNotificationDetails(
+    fullChannelId, 'الأذان الكامل - $voice',
+    channelDescription:'تشغيل تسجيل الأذان المختار عند دخول وقت الصلاة',
     importance:Importance.max, priority:Priority.max,
     category:AndroidNotificationCategory.alarm,
     visibility:NotificationVisibility.public,
     fullScreenIntent:true, playSound:true,
+    audioAttributesUsage:AudioAttributesUsage.alarm,
   ));
   final now=DateTime.now();
   for(var offset=0;offset<3;offset++){
@@ -106,13 +140,13 @@ Future<void> _schedulePrayerAlerts() async {
       final before=entry.value.subtract(const Duration(minutes:10));
       if(tenMinuteAlert&&before.isAfter(now)){
         await prayerNotifications.zonedSchedule(id,'اقترب موعد صلاة ${entry.key}',
-          'متبقي 10 دقائق على الأذان',tz.TZDateTime.from(before,tz.local),details,
+          'متبقي 10 دقائق على الأذان',tz.TZDateTime.from(before,tz.local),reminderDetails,
           androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime);
       }
       if(prayerAlert&&entry.value.isAfter(now)){
         await prayerNotifications.zonedSchedule(id+1,'حان الآن وقت صلاة ${entry.key}',
-          'حان وقت الصلاة',tz.TZDateTime.from(entry.value,tz.local),details,
+          'حان وقت الصلاة',tz.TZDateTime.from(entry.value,tz.local),adhanDetails,
           androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime);
       }
@@ -574,7 +608,7 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
             await widget.onChanged(before,atPrayer);
           },icon:const Icon(Icons.notifications_active),label:const Text('السماح بالتنبيهات الدقيقة')),
         const SizedBox(height:12),
-        const Text('ملحوظة: صوت الأذان الكامل يحتاج ملفات صوتية فعلية؛ التنبيه الحالي يستخدم صوت إشعار الهاتف. أندرويد يتحكم في إظهار التنبيهات فوق التطبيقات وعلى شاشة القفل.',
+        const Text('الأذان عند دخول الوقت يستخدم ملفًا صوتيًا مدمجًا داخل التطبيق عبر قناة تنبيه مستقلة. قد تحتاج لتفعيل صوت قناة «الأذان الكامل» من إعدادات إشعارات التطبيق؛ ويظل ظهور التنبيه متأثرًا بإعدادات الهاتف ووضع عدم الإزعاج.',
           style:TextStyle(color:Colors.white54,fontSize:12)),
       ])));
 }
