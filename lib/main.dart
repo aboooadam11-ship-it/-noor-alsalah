@@ -238,26 +238,45 @@ class _QuranLibraryPageState extends State<QuranLibraryPage> {
    final data=jsonDecode(raw) as Map<String,dynamic>;
    final verses=(data['verses'] as List).cast<Map<String,dynamic>>();
    if(!context.mounted)return;
-   showDialog(context:context,builder:(dialogContext)=>Directionality(
-    textDirection:ui.TextDirection.rtl,
-    child:AlertDialog(backgroundColor:panel,
-     title:Text(info.$1,style:const TextStyle(color:gold,fontWeight:FontWeight.bold)),
-     content:SizedBox(width:double.maxFinite,height:MediaQuery.of(dialogContext).size.height*.65,
-      child:Column(children:[
-       const Text('نص القرآن الكريم بالرسم العثماني — رواية حفص عن عاصم',style:TextStyle(color:Colors.white54,fontSize:11),textAlign:TextAlign.center),
-       const SizedBox(height:10),
-       Expanded(child:ListView.builder(itemCount:verses.length,itemBuilder:(context,index){
-        final verse=verses[index];
-        return Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:4),
-         child:RichText(textDirection:ui.TextDirection.rtl,textAlign:TextAlign.justify,
-          text:TextSpan(style:const TextStyle(color:Colors.white,fontSize:22,height:2.0,fontFamily:'serif'),
-           children:[TextSpan(text:'${verse['text']} '),TextSpan(text:'۞ ${index+1} ۞',style:const TextStyle(color:gold,fontSize:16))])));
-       })),
-       const SizedBox(height:6),
-       const Text('المصدر: Tanzil.net — نص منقول دون تغيير، وفق رخصة CC BY 3.0',style:TextStyle(color:Colors.white38,fontSize:10),textAlign:TextAlign.center),
-      ])),
-     actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('إغلاق',style:TextStyle(color:gold))]),
-    )));
+   showDialog(
+    context: context,
+    builder: (dialogContext) => Directionality(
+     textDirection: ui.TextDirection.rtl,
+     child: AlertDialog(
+      backgroundColor: panel,
+      title: Text(info.$1,style: const TextStyle(color: gold,fontWeight: FontWeight.bold)),
+      content: SizedBox(
+       width: double.maxFinite,
+       height: MediaQuery.of(dialogContext).size.height * .65,
+       child: Column(
+        children: [
+         const Text('نص القرآن الكريم بالرسم العثماني — رواية حفص عن عاصم',
+          style: TextStyle(color: Colors.white54,fontSize: 11),textAlign: TextAlign.center),
+         const SizedBox(height: 10),
+         Expanded(
+          child: SingleChildScrollView(
+           child: SelectableText(
+            verses.asMap().entries.map((entry) => '${entry.value['text']} ۞ ${entry.key+1} ۞').join('  '),
+            textAlign: TextAlign.justify,
+            style: const TextStyle(color: Colors.white,fontSize: 23,height: 2.0,fontFamily: 'serif'),
+           ),
+          ),
+         ),
+         const SizedBox(height: 6),
+         const Text('المصدر: Tanzil.net — نص منقول دون تغيير، وفق رخصة CC BY 3.0',
+          style: TextStyle(color: Colors.white38,fontSize: 10),textAlign: TextAlign.center),
+        ],
+       ),
+      ),
+      actions: [
+       TextButton(
+        onPressed: () => Navigator.pop(dialogContext),
+        child: const Text('إغلاق',style: TextStyle(color: gold)),
+       ),
+      ],
+     ),
+    ),
+   );
   } catch(e) {
    if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر فتح السورة. سيتم إصلاح ملفات المصحف في التحديث القادم.')));
   }
