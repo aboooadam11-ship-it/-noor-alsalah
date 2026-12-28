@@ -257,7 +257,7 @@ class _QuranLibraryPageState extends State<QuranLibraryPage> {
  }
  Future<void> _playSurah(int number,String name) async {
   if(_audioLoading)return;
-  setState(()=>{_audioLoading=true,_audioError=null,_playingSurah=name});
+  setState(() {_audioLoading=true;_audioError=null;_playingSurah=name;});
   try {
    final query=Uri.encodeQueryComponent(quranReciters.firstWhere((r)=>r.$1==_selectedReciter).$2);
    final reciters=await _getJson('https://api.mp3quran.net/v4/reciters?q=$query');
@@ -280,9 +280,9 @@ class _QuranLibraryPageState extends State<QuranLibraryPage> {
    if(url==null||url.isEmpty)throw Exception('التسجيل غير متاح لهذه السورة.');
    await _quranPlayer.stop();
    await _quranPlayer.play(UrlSource(url));
-   if(mounted)setState(()=>{_audioLoading=false,_audioPlaying=true,_audioError=null});
+   if(mounted)setState(() {_audioLoading=false;_audioPlaying=true;_audioError=null;});
   } catch(e) {
-   if(mounted)setState(()=>{_audioLoading=false,_audioPlaying=false,_audioError='تعذر تشغيل السورة. تأكد من الإنترنت أو جرّب قارئًا آخر.'});
+   if(mounted)setState(() {_audioLoading=false;_audioPlaying=false;_audioError='تعذر تشغيل السورة. تأكد من الإنترنت أو جرّب قارئًا آخر.';});
   }
  }
  Future<void> _stopQuran() async {
