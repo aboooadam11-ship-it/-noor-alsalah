@@ -560,6 +560,8 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
     setState(()=>selectedAdhanVoice=voice);
     final p=await SharedPreferences.getInstance();
     await p.setString('selectedAdhanVoice',voice);
+    await prayerNotifications.cancelAll();
+    await prayerNotifications.cancelAll();
   }
   @override void dispose(){_adhanPreviewPlayer.dispose();super.dispose();}
   Future<void> _togglePreview() async {
