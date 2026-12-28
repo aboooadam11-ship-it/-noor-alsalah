@@ -20,6 +20,18 @@ jobs:
           cache: true
       - name: Generate Android project
         run: flutter create . --platforms=android --org com.nooralsalah --project-name mawaqit_alsalah
+      - name: Set Arabic Android app display name
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text(encoding="utf-8")
+          import re
+          s, count = re.subn(r'<application([^>]*)>', lambda m: '<application' + re.sub(r'\\s+android:label="[^"]*"', '', m.group(1)) + ' android:label="نور الصلاة">', s, count=1)
+          if count != 1:
+              raise RuntimeError("Could not set Android application label")
+          p.write_text(s, encoding="utf-8")
+          PY
       - name: Configure Android desugaring
         run: |
           python3 - <<'PY'
