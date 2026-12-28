@@ -64,7 +64,7 @@ const cities = <City>[
 
 class MawaqitApp extends StatelessWidget {
  const MawaqitApp({super.key});
- @override Widget build(BuildContext context)=>MaterialApp(debugShowCheckedModeBanner:false,title:'مواقيت الصلاة',
+ @override Widget build(BuildContext context)=>MaterialApp(debugShowCheckedModeBanner:false,title:'نور الصلاة',
   theme:ThemeData.dark().copyWith(scaffoldBackgroundColor:bg,colorScheme:const ColorScheme.dark(primary:gold,surface:panel)),
   home:const PrayerHome());
 }
