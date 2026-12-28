@@ -75,6 +75,36 @@ jobs:
               s = s.replace(marker, marker + "\\n" + lines, 1)
               p.write_text(s)
           PY
+      - name: Download and verify complete Uthmani Quran text
+        run: |
+          python3 - <<'PY'
+          import json
+          import time
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+
+          out = Path("assets/quran")
+          out.mkdir(parents=True, exist_ok=True)
+          total = 0
+          for number in range(1, 115):
+              url = f"https://quran-json.risanb.com/text/uthmani/chapters/{number}.json"
+              request = Request(url, headers={"User-Agent": "NoorAlSalah/1.0"})
+              with urlopen(request, timeout=30) as response:
+                  data = json.loads(response.read().decode("utf-8"))
+              verses = data.get("verses", [])
+              if data.get("id") != number or not verses:
+                  raise RuntimeError(f"Invalid Quran chapter {number}")
+              if not data.get("notice") or "Tanzil" not in data["notice"]:
+                  raise RuntimeError(f"Missing Tanzil attribution in chapter {number}")
+              total += len(verses)
+              (out / f"{number}.json").write_text(
+                  json.dumps(data, ensure_ascii=False, separators=(",", ":")),
+                  encoding="utf-8"
+              )
+          if total != 6236:
+              raise RuntimeError(f"Expected 6236 Quran verses, got {total}")
+          print(f"Verified and bundled all 114 surahs and {total} ayahs.")
+          PY
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
