@@ -127,9 +127,14 @@ jobs:
               request = Request(url, headers={"User-Agent": "NoorAlSalah/1.0"})
               with urlopen(request, timeout=60) as response:
                   data = response.read()
-              if len(data) < 10000 or not data.startswith(b"ID3") and not data.startswith(b"\xff\xfb"):
-                  raise RuntimeError(f"Invalid or empty adhan audio: {resource}")
-              (out / f"{resource}.mp3").write_bytes(data)
+              has_id3 = data.startswith(b"ID3")
+    has_mpeg_frame = any(
+        data[i] == 0xFF and (data[i + 1] & 0xE0) == 0xE0
+        for i in range(min(4096, len(data) - 1))
+    )
+    if len(data) < 10000 or not (has_id3 or has_mpeg_frame):
+        raise RuntimeError(f"Invalid or empty adhan audio: {resource} ({len(data)} bytes)")
+    (out / f"{resource}.mp3").write_bytes(data)
               print(f"Bundled {resource}: {len(data)} bytes")
           PY
       - run: flutter pub get
