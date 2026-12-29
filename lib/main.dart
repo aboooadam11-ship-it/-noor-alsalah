@@ -543,6 +543,7 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
   String selectedAdhanVoice=adhanVoices.first;
   final AudioPlayer _adhanPreviewPlayer=AudioPlayer();
   bool _previewPlaying=false;
+  double _adhanVolume=0.8;
   static String _adhanFileUrl(String file) => 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/${Uri.encodeComponent(file)}';
   static const Map<String,String> _adhanFiles = {
     'محمد صديق المنشاوي':'Mohamed_Siddiq_El-Minshawi_-_Egypt_1_(محمد_صديق_المنشاوي_-_مصر).mp3',
@@ -556,7 +557,15 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
   Future<void> _loadAdhanVoice() async {
     final p=await SharedPreferences.getInstance();
     final saved=p.getString('selectedAdhanVoice');
-    if(saved!=null && adhanVoices.contains(saved) && mounted){setState(()=>selectedAdhanVoice=saved);}
+    final savedVolume=p.getDouble('adhanVolume')??0.8;
+    if(mounted){setState((){if(saved!=null&&adhanVoices.contains(saved))selectedAdhanVoice=saved;_adhanVolume=savedVolume.clamp(0.0,1.0);});}
+    await _adhanPreviewPlayer.setVolume(_adhanVolume);
+  }
+  Future<void> _setAdhanVolume(double value) async {
+    setState(()=>_adhanVolume=value);
+    await _adhanPreviewPlayer.setVolume(value);
+    final p=await SharedPreferences.getInstance();
+    await p.setDouble('adhanVolume',value);
   }
   Future<void> _saveAdhanVoice(String voice) async {
     setState(()=>selectedAdhanVoice=voice);
@@ -577,6 +586,7 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
         if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('لم نعثر بعد على تسجيل أذان موثوق لهذا القارئ.')));
         return;
       }
+      await _adhanPreviewPlayer.setVolume(_adhanVolume);
       await _adhanPreviewPlayer.play(UrlSource(_adhanFileUrl(file)));
       if(mounted)setState(()=>_previewPlaying=true);
     } catch (_) {
@@ -590,6 +600,10 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
         const Text('صوت الأذان المفضل',style:TextStyle(color:gold,fontSize:16,fontWeight:FontWeight.bold)),
         const SizedBox(height:8),
         DropdownButtonFormField<String>(value:selectedAdhanVoice,decoration:const InputDecoration(border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:12,vertical:8)),dropdownColor:panel,items:adhanVoices.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v){if(v!=null)_saveAdhanVoice(v);}),
+        const SizedBox(height:8),
+        Row(children:[const Expanded(child:Text('مستوى صوت الأذان المستقل',style:TextStyle(color:gold,fontWeight:FontWeight.bold))),Text('${(_adhanVolume*100).round()}%',style:const TextStyle(color:gold,fontWeight:FontWeight.bold))]),
+        Slider(value:_adhanVolume,min:0,max:1,divisions:20,activeColor:gold,inactiveColor:Colors.white24,label:'${(_adhanVolume*100).round()}%',onChanged:_setAdhanVolume),
+        const Text('هذا المستوى يُحفظ داخل التطبيق ويضبط صوت المعاينة. تشغيل الأذان المجدول بمستوى مستقل يحتاج استكمال مشغّل الخلفية؛ مستوى إشعار أندرويد الحالي لا يمكن تغييره من هذا الشريط.',style:TextStyle(color:Colors.orangeAccent,fontSize:11)),
         const SizedBox(height:8),
         const Text('معاينة تسجيل الأذان الخاص بالقارئ المختار. يتطلب التشغيل اتصالًا بالإنترنت؛ صوت سعد الغامدي لم يتوفر له ملف موثوق في المصدر الحالي.',style:TextStyle(color:Colors.white54,fontSize:12)),
         const SizedBox(height:8),
