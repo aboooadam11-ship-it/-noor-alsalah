@@ -92,36 +92,17 @@ Future<void> _schedulePrayerAlerts() async {
   final prefs=await SharedPreferences.getInstance();
   final voice=prefs.getString('selectedAdhanVoice') ?? 'محمد صديق المنشاوي';
   final rawSound=adhanRawResources[voice];
-  final fullChannelId=adhanChannelId(voice);
-  final android=prayerNotifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-  if(rawSound!=null){
-    await android?.createNotificationChannel(AndroidNotificationChannel(
-      fullChannelId, 'الأذان الكامل - $voice',
-      description:'تشغيل تسجيل الأذان المختار عند دخول وقت الصلاة',
-      importance:Importance.max, playSound:true,
-      sound:RawResourceAndroidNotificationSound(rawSound),
-      audioAttributesUsage:AudioAttributesUsage.alarm,
-      enableVibration:true,
-    ));
-  }
+  final volume=prefs.getDouble('adhanVolume') ?? 0.8;
   final reminderDetails=NotificationDetails(android:AndroidNotificationDetails(
     prayerChannel.id, prayerChannel.name,
     channelDescription:prayerChannel.description,
     importance:Importance.max, priority:Priority.max,
     category:AndroidNotificationCategory.reminder,
     visibility:NotificationVisibility.public,
-    playSound:true,
-  ));
-  final adhanDetails=NotificationDetails(android:AndroidNotificationDetails(
-    fullChannelId, 'الأذان الكامل - $voice',
-    channelDescription:'تشغيل تسجيل الأذان المختار عند دخول وقت الصلاة',
-    importance:Importance.max, priority:Priority.max,
-    category:AndroidNotificationCategory.alarm,
-    visibility:NotificationVisibility.public,
-    fullScreenIntent:true, playSound:true,
-    audioAttributesUsage:AudioAttributesUsage.alarm,
+    playSound:false,
   ));
   final now=DateTime.now();
+  final nativeEvents=<Map<String,dynamic>>[];
   for(var offset=0;offset<3;offset++){
     final day=DateTime(now.year,now.month,now.day+offset);
     final calc=PrayerTimes(
@@ -144,13 +125,25 @@ Future<void> _schedulePrayerAlerts() async {
           androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime);
       }
-      if(prayerAlert&&entry.value.isAfter(now)){
-        await prayerNotifications.zonedSchedule(id+1,'حان الآن وقت صلاة ${entry.key}',
-          'حان وقت الصلاة',tz.TZDateTime.from(entry.value,tz.local),adhanDetails,
-          androidScheduleMode:AndroidScheduleMode.exactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime);
+      if(prayerAlert&&rawSound!=null&&entry.value.isAfter(now)){
+        nativeEvents.add({
+          'id':id+1,
+          'timestamp':entry.value.millisecondsSinceEpoch,
+          'prayer':entry.key,
+          'resource':rawSound,
+        });
       }
       index++;
+    }
+  }
+  if(Platform.isAndroid){
+    try {
+      await const MethodChannel('noor_adhan/control').invokeMethod('scheduleAdhan',{
+        'events':nativeEvents,
+        'volume':volume,
+      });
+    } on PlatformException catch(e) {
+      debugPrint('Native adhan scheduling failed: ${e.message}');
     }
   }
 }
@@ -566,6 +559,7 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
     await _adhanPreviewPlayer.setVolume(value);
     final p=await SharedPreferences.getInstance();
     await p.setDouble('adhanVolume',value);
+    if(Platform.isAndroid){try{await const MethodChannel('noor_adhan/control').invokeMethod('setVolume',{'volume':value});}catch(_){}}
   }
   Future<void> _saveAdhanVoice(String voice) async {
     setState(()=>selectedAdhanVoice=voice);
@@ -603,7 +597,7 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
         const SizedBox(height:8),
         Row(children:[const Expanded(child:Text('مستوى صوت الأذان المستقل',style:TextStyle(color:gold,fontWeight:FontWeight.bold))),Text('${(_adhanVolume*100).round()}%',style:const TextStyle(color:gold,fontWeight:FontWeight.bold))]),
         Slider(value:_adhanVolume,min:0,max:1,divisions:20,activeColor:gold,inactiveColor:Colors.white24,label:'${(_adhanVolume*100).round()}%',onChanged:_setAdhanVolume),
-        const Text('هذا المستوى يُحفظ داخل التطبيق ويضبط صوت المعاينة. تشغيل الأذان المجدول بمستوى مستقل يحتاج استكمال مشغّل الخلفية؛ مستوى إشعار أندرويد الحالي لا يمكن تغييره من هذا الشريط.',style:TextStyle(color:Colors.orangeAccent,fontSize:11)),
+        const Text('يتحكم هذا المستوى في صوت المعاينة والأذان المجدول دون تغيير مستوى صوت الهاتف.',style:TextStyle(color:Colors.white54,fontSize:11)),
         const SizedBox(height:8),
         const Text('معاينة تسجيل الأذان الخاص بالقارئ المختار. يتطلب التشغيل اتصالًا بالإنترنت؛ صوت سعد الغامدي لم يتوفر له ملف موثوق في المصدر الحالي.',style:TextStyle(color:Colors.white54,fontSize:12)),
         const SizedBox(height:8),
@@ -625,7 +619,7 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
             await widget.onChanged(before,atPrayer);
           },icon:const Icon(Icons.notifications_active),label:const Text('السماح بالتنبيهات الدقيقة')),
         const SizedBox(height:12),
-        const Text('الأذان عند دخول الوقت يستخدم ملفًا صوتيًا مدمجًا داخل التطبيق عبر قناة تنبيه مستقلة. قد تحتاج لتفعيل صوت قناة «الأذان الكامل» من إعدادات إشعارات التطبيق؛ ويظل ظهور التنبيه متأثرًا بإعدادات الهاتف ووضع عدم الإزعاج.',
+        const Text('يعمل الأذان عبر مشغّل صوت مستقل داخل التطبيق. قد يتأثر التشغيل بقيود توفير الطاقة وأذونات أندرويد ووضع عدم الإزعاج.',
           style:TextStyle(color:Colors.white54,fontSize:12)),
       ])));
 }
