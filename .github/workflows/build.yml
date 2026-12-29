@@ -32,36 +32,64 @@ jobs:
               raise RuntimeError("Could not set Android application label")
           p.write_text(s, encoding="utf-8")
           PY
-      - name: Generate black and gold Noor Al-Salah launcher icon
+      - name: Generate Noor Al-Salah launcher icons (legacy and adaptive)
         run: |
           sudo apt-get update
-          sudo apt-get install -y imagemagick
-          mkdir -p android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi
-          cat > /tmp/noor-icon.svg <<'SVG'
-          <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-            <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#17130a"/><stop offset="1" stop-color="#030405"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0ad"/><stop offset=".48" stop-color="#e5bd62"/><stop offset="1" stop-color="#9c6a1c"/></linearGradient></defs>
-            <rect width="1024" height="1024" rx="220" fill="url(#g)"/>
-            <circle cx="512" cy="305" r="174" fill="none" stroke="url(#gold)" stroke-width="34" stroke-dasharray="850 250" transform="rotate(-48 512 305)"/>
-            <path d="M230 760V465h75v295M719 760V465h75v295M215 465h105l-52-90zM707 465h105l-52-90z" fill="url(#gold)"/>
-            <path d="M345 760V525l167-105 167 105v235z" fill="#090a0c" stroke="url(#gold)" stroke-width="18"/>
-            <path d="M345 560h334v66H345z" fill="url(#gold)"/><path d="M345 560h334" stroke="#fff1bd" stroke-width="8"/>
-            <path d="M480 630h64v130h-64z" fill="#17130a" stroke="url(#gold)" stroke-width="8"/>
-            <path d="M512 640v120M480 680h64" stroke="url(#gold)" stroke-width="6"/>
-            <path d="M270 800h484" stroke="url(#gold)" stroke-width="18" stroke-linecap="round"/>
-            <text x="512" y="900" text-anchor="middle" font-family="DejaVu Sans" font-size="76" font-weight="bold" fill="url(#gold)">نور الصلاة</text>
-          </svg>
-          SVG
-          convert -background none /tmp/noor-icon.svg -resize 192x192 android/app/src/main/res/mipmap-mdpi/ic_launcher.png
-          convert -background none /tmp/noor-icon.svg -resize 144x144 android/app/src/main/res/mipmap-hdpi/ic_launcher.png
-          convert -background none /tmp/noor-icon.svg -resize 192x192 android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
-          convert -background none /tmp/noor-icon.svg -resize 288x288 android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
-          convert -background none /tmp/noor-icon.svg -resize 384x384 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp android/app/src/main/res/mipmap-$d/ic_launcher.png android/app/src/main/res/mipmap-$d/ic_launcher_round.png; done
-          # Remove Flutter's default adaptive icons so Android uses the generated gold-and-black PNGs.
-          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
-          cp android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png /tmp/noor-icon-check.png
-          identify /tmp/noor-icon-check.png
+          sudo apt-get install -y python3-pil
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          from pathlib import Path
+
+          res = Path("android/app/src/main/res")
+          gold = (245, 196, 83, 255)
+          dark = (8, 10, 14, 255)
+
+          def draw_icon(size):
+              scale = size / 512
+              im = Image.new("RGBA", (size, size), dark)
+              d = ImageDraw.Draw(im)
+              def b(box):
+                  return tuple(round(v * scale) for v in box)
+              # Bold crescent, Kaaba, belt, minarets and base remain clear at small sizes.
+              d.ellipse(b((150, 42, 362, 254)), fill=gold)
+              d.ellipse(b((205, 15, 395, 215)), fill=dark)
+              d.polygon([b((142,250)), b((370,250)), b((370,415)), b((142,415))], fill=dark, outline=gold)
+              d.rectangle(b((142,292,370,330)), fill=gold)
+              d.rectangle(b((245,330,270,415)), fill=gold)
+              for x in (75, 390):
+                  d.rectangle(b((x,240,x+35,415)), fill=gold)
+                  d.polygon([b((x-8,240)), b((x+17,195)), b((x+43,240))], fill=gold)
+              d.rectangle(b((80,415,432,438)), fill=gold)
+              return im
+
+          # Legacy icons.
+          for name, px in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items():
+              folder = res / f"mipmap-{name}"
+              folder.mkdir(parents=True, exist_ok=True)
+              icon = draw_icon(512).resize((px,px), Image.Resampling.LANCZOS)
+              icon.save(folder / "ic_launcher.png")
+              icon.save(folder / "ic_launcher_round.png")
+
+          # Adaptive foreground is transparent and centered inside Android's safe zone.
+          fg = Image.new("RGBA", (432,432), (0,0,0,0))
+          mark = draw_icon(512).resize((300,300), Image.Resampling.LANCZOS)
+          fg.alpha_composite(mark, (66,66))
+          drawable = res / "drawable-nodpi"
+          drawable.mkdir(parents=True, exist_ok=True)
+          fg.save(drawable / "ic_launcher_foreground.png")
+          (drawable / "ic_launcher_background.xml").write_text(
+              '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#080A0E"/></shape>',
+              encoding="utf-8")
+          adaptive = res / "mipmap-anydpi-v26"
+          adaptive.mkdir(parents=True, exist_ok=True)
+          xml = '''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>'''
+          (adaptive / "ic_launcher.xml").write_text(xml, encoding="utf-8")
+          (adaptive / "ic_launcher_round.xml").write_text(xml, encoding="utf-8")
+          print("Generated legacy and adaptive launcher icons.")
+          PY
       - name: Configure Android desugaring
         run: |
           python3 - <<'PY'
