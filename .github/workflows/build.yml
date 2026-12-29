@@ -145,6 +145,193 @@ jobs:
               s = s.replace(marker, marker + "\n" + lines, 1)
               p.write_text(s)
           PY
+      - name: Add independent native Android adhan playback service
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("android/app/src/main")
+          package = "com.nooralsalah.mawaqit_alsalah"
+          java_dir = root / "java" / "com" / "nooralsalah" / "mawaqit_alsalah"
+          java_dir.mkdir(parents=True, exist_ok=True)
+          (java_dir / "MainActivity.kt").write_text("""package com.nooralsalah.mawaqit_alsalah
+
+          import android.content.Intent
+          import android.os.Bundle
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugin.common.MethodChannel
+
+          class MainActivity : FlutterActivity() {
+              private val channelName = "noor_adhan/control"
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName).setMethodCallHandler { call, result ->
+                      try {
+                          when (call.method) {
+                              "scheduleAdhan" -> {
+                                  val events = call.argument<List<Map<String, Any>>>("events") ?: emptyList()
+                                  val volume = (call.argument<Number>("volume") ?: 0.8).toFloat().coerceIn(0f, 1f)
+                                  AdhanScheduler.schedule(this, events, volume)
+                                  result.success(true)
+                              }
+                              "setVolume" -> {
+                                  val volume = (call.argument<Number>("volume") ?: 0.8).toFloat().coerceIn(0f, 1f)
+                                  getSharedPreferences("noor_adhan", MODE_PRIVATE).edit().putFloat("volume", volume).apply()
+                                  startService(Intent(this, AdhanPlaybackService::class.java).setAction("SET_VOLUME").putExtra("volume", volume))
+                                  result.success(true)
+                              }
+                              else -> result.notImplemented()
+                          }
+                      } catch (e: Exception) {
+                          result.error("ADHAN_NATIVE_ERROR", e.message, null)
+                      }
+                  }
+              }
+          }
+          """, encoding="utf-8")
+          (java_dir / "AdhanScheduler.java").write_text("""package com.nooralsalah.mawaqit_alsalah;
+
+          import android.app.AlarmManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+          import java.util.ArrayList;
+          import java.util.HashSet;
+          import java.util.List;
+          import java.util.Map;
+          import java.util.Set;
+
+          public final class AdhanScheduler {
+              private AdhanScheduler() {}
+              public static void schedule(Context context, List<Map<String, Object>> events, float volume) {
+                  Context app = context.getApplicationContext();
+                  AlarmManager manager = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+                  android.content.SharedPreferences prefs = app.getSharedPreferences("noor_adhan", Context.MODE_PRIVATE);
+                  Set<String> oldIds = prefs.getStringSet("alarm_ids", new HashSet<>());
+                  if (oldIds != null) {
+                      for (String value : oldIds) {
+                          try {
+                              int id = Integer.parseInt(value);
+                              PendingIntent old = PendingIntent.getBroadcast(app, id, new Intent(app, AdhanAlarmReceiver.class), PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+                              if (old != null) { manager.cancel(old); old.cancel(); }
+                          } catch (Exception ignored) {}
+                      }
+                  }
+                  Set<String> newIds = new HashSet<>();
+                  for (Map<String, Object> event : events) {
+                      int id = ((Number) event.get("id")).intValue();
+                      long when = ((Number) event.get("timestamp")).longValue();
+                      if (when <= System.currentTimeMillis()) continue;
+                      Intent intent = new Intent(app, AdhanAlarmReceiver.class);
+                      intent.putExtra("prayer", String.valueOf(event.get("prayer")));
+                      intent.putExtra("resource", String.valueOf(event.get("resource")));
+                      PendingIntent pending = PendingIntent.getBroadcast(app, id, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      try {
+                          if (Build.VERSION.SDK_INT >= 23) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pending);
+                          else manager.setExact(AlarmManager.RTC_WAKEUP, when, pending);
+                          newIds.add(String.valueOf(id));
+                      } catch (SecurityException denied) {
+                          manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pending);
+                          newIds.add(String.valueOf(id));
+                      }
+                  }
+                  prefs.edit().putStringSet("alarm_ids", newIds).putFloat("volume", volume).apply();
+              }
+          }
+          """, encoding="utf-8")
+          (java_dir / "AdhanAlarmReceiver.java").write_text("""package com.nooralsalah.mawaqit_alsalah;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+
+          public class AdhanAlarmReceiver extends BroadcastReceiver {
+              @Override public void onReceive(Context context, Intent intent) {
+                  Intent service = new Intent(context, AdhanPlaybackService.class);
+                  service.putExtra("prayer", intent.getStringExtra("prayer"));
+                  service.putExtra("resource", intent.getStringExtra("resource"));
+                  if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(service);
+                  else context.startService(service);
+              }
+          }
+          """, encoding="utf-8")
+          (java_dir / "AdhanPlaybackService.java").write_text("""package com.nooralsalah.mawaqit_alsalah;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.Service;
+          import android.content.Intent;
+          import android.media.AudioAttributes;
+          import android.media.MediaPlayer;
+          import android.os.Build;
+          import android.os.IBinder;
+
+          public class AdhanPlaybackService extends Service {
+              private static final String CHANNEL = "noor_adhan_playback";
+              private static final int NOTIFICATION_ID = 6200;
+              private MediaPlayer player;
+              @Override public void onCreate() {
+                  super.onCreate();
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationChannel channel = new NotificationChannel(CHANNEL, "تشغيل الأذان", NotificationManager.IMPORTANCE_LOW);
+                      channel.setSound(null, null);
+                      ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(channel);
+                  }
+              }
+              @Override public int onStartCommand(Intent intent, int flags, int startId) {
+                  if (intent != null && "SET_VOLUME".equals(intent.getAction())) {
+                      float v = intent.getFloatExtra("volume", 0.8f);
+                      if (player != null) player.setVolume(v, v);
+                      return START_NOT_STICKY;
+                  }
+                  String prayer = intent == null ? "الصلاة" : intent.getStringExtra("prayer");
+                  String resource = intent == null ? null : intent.getStringExtra("resource");
+                  Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                      ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
+                  builder.setSmallIcon(getApplicationInfo().icon).setContentTitle("نور الصلاة").setContentText("حان وقت صلاة " + (prayer == null ? "الصلاة" : prayer)).setOngoing(true);
+                  startForeground(NOTIFICATION_ID, builder.build());
+                  stopPlayer();
+                  int audioId = resource == null ? 0 : getResources().getIdentifier(resource, "raw", getPackageName());
+                  if (audioId == 0) { stopSelf(); return START_NOT_STICKY; }
+                  try {
+                      player = MediaPlayer.create(this, audioId);
+                      if (player == null) { stopSelf(); return START_NOT_STICKY; }
+                      player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+                      float volume = getSharedPreferences("noor_adhan", MODE_PRIVATE).getFloat("volume", 0.8f);
+                      player.setVolume(volume, volume);
+                      player.setOnCompletionListener(mp -> stopSelf());
+                      player.setOnErrorListener((mp, what, extra) -> { stopSelf(); return true; });
+                      player.start();
+                  } catch (Exception e) { stopSelf(); }
+                  return START_NOT_STICKY;
+              }
+              private void stopPlayer() {
+                  if (player != null) { try { if (player.isPlaying()) player.stop(); } catch (Exception ignored) {} player.release(); player = null; }
+              }
+              @Override public void onDestroy() { stopPlayer(); stopForeground(true); super.onDestroy(); }
+              @Override public IBinder onBind(Intent intent) { return null; }
+          }
+          """, encoding="utf-8")
+          manifest = root / "AndroidManifest.xml"
+          xml = manifest.read_text(encoding="utf-8")
+          for permission in ["FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK"]:
+              tag = f'<uses-permission android:name="android.permission.{permission}" />'
+              if tag not in xml:
+                  xml = xml.replace("<application", f'    {tag}\\n    <application', 1)
+          if "AdhanPlaybackService" not in xml:
+              xml = xml.replace("</application>", """        <service
+                      android:name=".AdhanPlaybackService"
+                      android:exported="false"
+                      android:foregroundServiceType="mediaPlayback" />
+                  <receiver android:name=".AdhanAlarmReceiver" android:enabled="true" android:exported="false" />
+              </application>""")
+          manifest.write_text(xml, encoding="utf-8")
+          print("Installed native alarm receiver and independent media playback foreground service.")
+          PY
       - name: Download and verify complete Uthmani Quran text
         run: |
           python3 - <<'PY'
