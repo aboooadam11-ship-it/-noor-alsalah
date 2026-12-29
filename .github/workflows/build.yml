@@ -57,6 +57,11 @@ jobs:
           convert -background none /tmp/noor-icon.svg -resize 288x288 android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
           convert -background none /tmp/noor-icon.svg -resize 384x384 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp android/app/src/main/res/mipmap-$d/ic_launcher.png android/app/src/main/res/mipmap-$d/ic_launcher_round.png; done
+          # Remove Flutter's default adaptive icons so Android uses the generated gold-and-black PNGs.
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          cp android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png /tmp/noor-icon-check.png
+          identify /tmp/noor-icon-check.png
       - name: Configure Android desugaring
         run: |
           python3 - <<'PY'
