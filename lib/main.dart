@@ -80,6 +80,7 @@ class _PrayerHomeState extends State<PrayerHome>{
   tenMinuteAlert=p.getBool('tenMinuteAlert')??true;
   prayerAlert=p.getBool('prayerAlert')??true;
   if(mounted)setState((){});
+  await _schedulePrayerAlerts();
 }
 Future<void> _saveAlertSettings() async {
   final p=await SharedPreferences.getInstance();
