@@ -27,7 +27,7 @@ jobs:
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text(encoding="utf-8")
           import re
-          s, count = re.subn(r'<application([^>]*)>', lambda m: '<application' + re.sub(r'\\s+android:label="[^"]*"', '', m.group(1)) + ' android:label="نور الصلاة">', s, count=1)
+          s, count = re.subn(r'<application([^>]*)>', lambda m: '<application' + re.sub(r'\s+android:label="[^"]*"', '', m.group(1)) + ' android:label="نور الصلاة">', s, count=1)
           if count != 1:
               raise RuntimeError("Could not set Android application label")
           p.write_text(s, encoding="utf-8")
